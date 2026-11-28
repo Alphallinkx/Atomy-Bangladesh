@@ -24,7 +24,6 @@ import {
 } from "motion/react";
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -180,7 +179,6 @@ export function RegistrationForm({
     defaultValues: {
       name: "",
       mobile: "",
-      whatsapp: "",
       email: "",
       city: "",
       cityOther: "",
@@ -188,12 +186,11 @@ export function RegistrationForm({
       language: locale,
       consent: false,
       analytics: false,
-      sameAsMobile: false,
     },
   });
-  const [city, country, mobile, same, email] = useWatch({
+  const [city, country, email] = useWatch({
     control,
-    name: ["city", "country", "mobile", "sameAsMobile", "email"],
+    name: ["city", "country", "email"],
   });
   const cities = useMemo(
     () => [...districtOptions(locale), { value: "other", label: copy.other }],
@@ -231,21 +228,16 @@ export function RegistrationForm({
     );
   }
 
-  useEffect(() => {
-    if (same)
-      setValue("whatsapp", mobile, { shouldValidate: true, shouldDirty: true });
-  }, [mobile, same, setValue]);
-
   const errorFor = (field: FieldName) =>
     formState.errors[field]
       ? `${copy.errors[field]} / ${otherErrors[field]}`
       : undefined;
   const valid = (field: FieldName) =>
     !!formState.touchedFields[field] && !formState.errors[field];
-  const formatPhone = (field: "mobile" | "whatsapp", value: string) => {
+  const formatPhone = (value: string) => {
     const normalized = normalizePhone(value);
     if (normalized)
-      setValue(field, normalized.slice(4), {
+      setValue("mobile", normalized.slice(4), {
         shouldValidate: true,
         shouldDirty: true,
       });
@@ -458,39 +450,8 @@ export function RegistrationForm({
                     event.currentTarget.value,
                   );
                 }}
-                onBlur={(event) =>
-                  formatPhone("mobile", event.currentTarget.value)
-                }
+                onBlur={(event) => formatPhone(event.currentTarget.value)}
               />
-              <div className="form-inner-group">
-                <TextField
-                  label={copy.labels.whatsapp}
-                  registration={register("whatsapp")}
-                  icon={MessageCircle}
-                  verified={valid("whatsapp")}
-                  error={errorFor("whatsapp")}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  aria-label={`${copy.labels.whatsapp} (+880)`}
-                  placeholder={copy.placeholders.phone}
-                  maxLength={40}
-                  prefix="+880"
-                  readOnly={same}
-                  onChange={(event) => {
-                    event.currentTarget.value = asciiDigits(
-                      event.currentTarget.value,
-                    );
-                  }}
-                  onBlur={(event) =>
-                    formatPhone("whatsapp", event.currentTarget.value)
-                  }
-                />
-                <label className="check-line same-check">
-                  <input type="checkbox" {...register("sameAsMobile")} />
-                  {copy.same}
-                </label>
-              </div>
               <TextField
                 label={copy.labels.email}
                 registration={register("email")}

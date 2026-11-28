@@ -27,7 +27,10 @@
     "imageLabel": "National Martyrs’ Memorial",
     "imagePlace": "Savar, Bangladesh",
     "countdown": "Time until launch",
-    "units": ["Days", "Hours", "Minutes", "Seconds"]
+    "units": ["Days", "Hours", "Minutes", "Seconds"],
+    "about": "About Atomy",
+    "closeVideo": "Close video",
+    "watchVideo": "Watch on YouTube"
   },
   "benefits": {
     "eyebrow": "DISCOVER ATOMY",
@@ -118,8 +121,7 @@
     "intro": "Leave your details to receive launch updates.",
     "labels": {
       "name": "Full Name / নাম",
-      "mobile": "Mobile Number / মোবাইল নম্বর",
-      "whatsapp": "WhatsApp Number / হোয়াটসঅ্যাপ নম্বর",
+      "mobile": "Mobile/WhatsApp Number / মোবাইল বা হোয়াটসঅ্যাপ নম্বর",
       "email": "Email / ইমেইল",
       "city": "City or District / শহর বা জেলা",
       "country": "Country / দেশ",
@@ -143,7 +145,6 @@
       "bn": "বাংলা"
     },
     "optional": "Optional",
-    "same": "Same as mobile / মোবাইল নম্বরই",
     "other": "Other / অন্যান্য",
     "none": "No matches",
     "contactStart": "I agree to be contacted about the Atomy Bangladesh launch. I have read the",
@@ -158,7 +159,6 @@
     "errors": {
       "name": "Enter your full name (at least 2 characters).",
       "mobile": "Enter a valid Bangladesh mobile number.",
-      "whatsapp": "Enter a valid Bangladesh WhatsApp number.",
       "email": "Enter a valid email address.",
       "city": "Choose a city or district.",
       "cityOther": "Enter your city.",

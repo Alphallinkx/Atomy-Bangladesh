@@ -22,5 +22,7 @@ CREATE TABLE IF NOT EXISTS lead_deliveries (
   PRIMARY KEY (lead_id, channel)
 );
 
+ALTER TABLE lead_deliveries ADD COLUMN IF NOT EXISTS provider_message_id text;
+
 CREATE INDEX IF NOT EXISTS lead_deliveries_pending_idx ON lead_deliveries (available_at) WHERE delivered_at IS NULL;
 COMMIT;

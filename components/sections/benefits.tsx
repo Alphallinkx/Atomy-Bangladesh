@@ -1,6 +1,13 @@
 import Image from "next/image";
-import { Globe2, HeartPulse, Sparkles, UsersRound } from "lucide-react";
+import {
+  ArrowUpRight,
+  Globe2,
+  HeartPulse,
+  Sparkles,
+  UsersRound,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { campaignSocials } from "@/config/campaign-media";
 import { benefitKeys } from "@/config/site";
 import quality from "@/public/images/quality.webp";
 import wellness from "@/public/images/wellness.webp";
@@ -28,7 +35,14 @@ export async function Benefits() {
         {benefitKeys.map((key) => {
           const Icon = icons[key];
           return (
-            <article className="benefit-card" key={key} data-reveal-item>
+            <a
+              className="benefit-card"
+              key={key}
+              href={campaignSocials.youtube}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-reveal-item
+            >
               <div className={`benefit-image benefit-${key}`}>
                 <Image
                   src={images[key]}
@@ -43,9 +57,14 @@ export async function Benefits() {
                   <Icon size={19} aria-hidden="true" />
                 </span>
                 <h3>{t(`${key}.title`)}</h3>
+                <ArrowUpRight
+                  className="benefit-link-icon"
+                  size={16}
+                  aria-hidden="true"
+                />
                 <p>{t(`${key}.description`)}</p>
               </div>
-            </article>
+            </a>
           );
         })}
       </div>

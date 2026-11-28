@@ -30,7 +30,6 @@ const registrationFields = z
   .object({
     name: cleanString(100).check(z.minLength(2)),
     mobile: phone,
-    whatsapp: phone,
     email: cleanString(254).check(
       z.refine((value) => !value || email.safeParse(value).success),
     ),
@@ -43,7 +42,6 @@ const registrationFields = z
     language: z.enum(locales),
     consent: z.boolean().check(z.refine(Boolean)),
     analytics: z.boolean(),
-    sameAsMobile: z.boolean(),
   })
   .check(
     z.superRefine((value, context) => {
@@ -62,7 +60,8 @@ export const registrationSchema = z.pipe(
   z.transform((value) => ({
     ...value,
     cityOther: value.city === "other" ? value.cityOther : "",
-    whatsapp: value.sameAsMobile ? value.mobile : value.whatsapp,
+    whatsapp: value.mobile,
+    sameAsMobile: true,
   })),
 );
 

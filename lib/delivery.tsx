@@ -1,18 +1,12 @@
 import "server-only";
-import { Resend } from "resend";
-import AdminRegistration from "@/emails/admin-registration";
-import LeadConfirmation, {
-  confirmationCopy,
-  confirmationText,
-} from "@/emails/lead-confirmation";
-import { adminText } from "@/lib/email-content";
+import { setTimeout as delay } from "node:timers/promises";
 import { localeUrl } from "@/config/site";
-import { interestLabels, type Lead } from "./lead";
+import type { Lead } from "./lead";
 import {
-  claimDeliveries,
-  completeDelivery,
-  type DeliveryJob,
-} from "./lead-store";
+  sendRegistrationEmail,
+  type DeliveryOutcome,
+} from "./registration-email";
+import { claimDeliveries, completeDelivery } from "./lead-store";
 import { hash } from "./services";
 
 function metaPixel() {
@@ -73,65 +67,31 @@ async function reportMeta(lead: Lead) {
   if (!result.events_received) throw new Error("Meta did not accept event");
 }
 
-async function sendEmail({ lead, channel }: DeliveryJob) {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.FROM_EMAIL;
-  if (!key || !from) throw new Error("Email not configured");
-
-  const resend = new Resend(key);
-  const admin = channel === "admin";
-  const recipients = admin
-    ? (process.env.ADMIN_EMAIL ?? "")
-        .split(",")
-        .map((email) => email.trim())
-        .filter(Boolean)
-    : [lead.values.email].filter(Boolean);
-  if (!recipients.length) throw new Error("No recipient");
-
-  const { error } = await resend.emails.send(
-    {
-      from,
-      to: recipients,
-      subject: admin
-        ? `🆕 Atomy BD Registration: ${lead.values.name} – ${interestLabels[lead.values.interest]} (${lead.city})`
-        : confirmationCopy(lead.values.language).subject,
-      replyTo: admin
-        ? lead.values.email || undefined
-        : process.env.CONTACT_EMAIL || undefined,
-      react: admin ? (
-        <AdminRegistration lead={lead} />
-      ) : (
-        <LeadConfirmation
-          name={lead.values.name}
-          locale={lead.values.language}
-        />
-      ),
-      text: admin
-        ? adminText(lead)
-        : confirmationText(lead.values.name, lead.values.language),
-    },
-    {
-      idempotencyKey: `atomy/${channel}/${lead.id}`,
-      signal: AbortSignal.timeout(12000),
-    },
-  );
-
-  if (error) throw new Error("Resend delivery failed");
-}
-
 export async function processDeliveries(leadId: string | null, limit = 15) {
   const jobs = await claimDeliveries(leadId, limit);
   const results = await Promise.allSettled(
-    jobs.map(async (job) => {
-      let errorCode: string | undefined;
+    jobs.map(async (job, index) => {
+      // Smooth backlog traffic so a scheduled batch cannot exhaust the API limit at once.
+      if (leadId === null && index >= 5)
+        await delay(Math.floor(index / 5) * 1100);
+      let outcome: DeliveryOutcome = {};
       try {
         if (job.channel === "meta") await reportMeta(job.lead);
-        else await sendEmail(job);
+        else outcome = await sendRegistrationEmail(job.lead, job.channel);
       } catch {
-        errorCode = job.channel === "meta" ? "meta_failed" : "email_failed";
+        outcome = {
+          errorCode: job.channel === "meta" ? "meta_failed" : "email_failed",
+        };
       }
-      await completeDelivery(job, errorCode);
-      return !errorCode;
+      if (outcome.errorCode) {
+        console.warn("Atomy delivery pending retry", {
+          channel: job.channel,
+          code: outcome.errorCode,
+          attempt: job.attempts,
+        });
+      }
+      await completeDelivery(job, outcome);
+      return !outcome.errorCode;
     }),
   );
   const delivered = results.filter(

@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import localFont from "next/font/local";
 import { buttonVariants } from "@/components/ui/button";
+import { campaignSocials } from "@/config/campaign-media";
 import { Logo } from "@/components/ui/logo";
 import type { Locale } from "@/i18n/routing";
 
@@ -12,6 +13,53 @@ const script = localFont({
   preload: false,
   variable: "--font-footer-script",
 });
+
+const socialLinks = [
+  {
+    name: "Instagram",
+    href: campaignSocials.instagram,
+    icon: (
+      <>
+        <rect
+          x="3"
+          y="3"
+          width="18"
+          height="18"
+          rx="5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <circle cx="17.5" cy="6.7" r="1.2" />
+      </>
+    ),
+  },
+  {
+    name: "Facebook",
+    href: campaignSocials.facebook,
+    icon: (
+      <path d="M13.6 22v-9h3l.45-3.5H13.6V7.3c0-1 .27-1.7 1.75-1.7h1.87V2.47a25 25 0 0 0-2.73-.14c-2.7 0-4.55 1.64-4.55 4.65V9.5H6.9V13h3.04v9z" />
+    ),
+  },
+  {
+    name: "YouTube",
+    href: campaignSocials.youtube,
+    icon: (
+      <path
+        fillRule="evenodd"
+        d="M22.4 7a2.8 2.8 0 0 0-2-2C18.6 4.5 12 4.5 12 4.5S5.4 4.5 3.6 5a2.8 2.8 0 0 0-2 2C1.1 8.8 1.1 12 1.1 12s0 3.2.5 5a2.8 2.8 0 0 0 2 2c1.8.5 8.4.5 8.4.5s6.6 0 8.4-.5a2.8 2.8 0 0 0 2-2c.5-1.8.5-5 .5-5s0-3.2-.5-5ZM9.8 15.5l5.7-3.5-5.7-3.5v7Z"
+      />
+    ),
+  },
+];
 
 export async function FinalCta() {
   const t = await getTranslations("final");
@@ -92,7 +140,29 @@ export async function Footer({
         </div>
         <div className="footer-bottom" data-reveal>
           <p>{t("disclaimer")}</p>
-          <a href={`/${locale}/privacy`}>{t("privacy")}</a>
+          <div className="footer-links">
+            <a href={`/${locale}/privacy`}>{t("privacy")}</a>
+            {socialLinks.map(({ name, icon, href }) => (
+              <a
+                key={name}
+                className="social-link"
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={name}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  {icon}
+                </svg>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </footer>

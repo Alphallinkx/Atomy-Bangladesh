@@ -56,11 +56,13 @@ test("validates optional email, alternate city and explicit consent", () => {
 });
 
 test("preserves normalized values and minimizes tracking URLs", () => {
-  const input = fakeInput({ whatsapp: "01812345678", sameAsMobile: true });
+  const input = fakeInput({ mobile: "০১৭১২৩৪৫৬৭৮" });
   input.metadata.landingUrl = "https://example.com/en?email=private#register";
   input.metadata.referrer = "javascript:alert(1)";
   const data = submissionSchema.parse(input);
-  assert.equal(data.values.whatsapp, "+8801712345678");
+  assert.equal(data.values.mobile, "+8801712345678");
+  assert.equal(data.values.whatsapp, data.values.mobile);
+  assert.equal(data.values.sameAsMobile, true);
   assert.equal(data.metadata.landingUrl, "https://example.com/en");
   assert.equal(data.metadata.referrer, "");
   assert.equal(data.metadata.campaign.utm_source, "facebook");

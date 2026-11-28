@@ -3,6 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { site } from "@/config/site";
+import { emailSettings } from "./email-settings";
 
 export function developmentPreview() {
   return (
@@ -13,9 +14,7 @@ export function developmentPreview() {
 export function servicesReady() {
   return Boolean(
     process.env.DATABASE_URL &&
-    process.env.RESEND_API_KEY &&
-    process.env.ADMIN_EMAIL &&
-    process.env.FROM_EMAIL &&
+    emailSettings() &&
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY &&
     process.env.TURNSTILE_SECRET_KEY &&
     process.env.UPSTASH_REDIS_REST_URL &&

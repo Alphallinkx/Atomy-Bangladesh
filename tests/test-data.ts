@@ -8,7 +8,6 @@ export function fakeInput(values: Partial<RawValues> = {}) {
     values: {
       name: "Ayesha Rahman",
       mobile: "01712345678",
-      whatsapp: "01712345678",
       email: "",
       city: "dhaka",
       cityOther: "",
@@ -17,7 +16,6 @@ export function fakeInput(values: Partial<RawValues> = {}) {
       language: "en",
       consent: true,
       analytics: false,
-      sameAsMobile: false,
       ...values,
     },
     metadata: {

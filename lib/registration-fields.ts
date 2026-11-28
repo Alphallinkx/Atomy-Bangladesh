@@ -2,7 +2,6 @@ export const interests = ["product", "business", "both"] as const;
 export const fieldNames = [
   "name",
   "mobile",
-  "whatsapp",
   "email",
   "city",
   "cityOther",

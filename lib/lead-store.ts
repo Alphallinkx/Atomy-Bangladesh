@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { Lead } from "./lead";
+import type { DeliveryOutcome } from "./registration-email";
 
 export type Channel = "admin" | "confirmation" | "meta";
 export type DeliveryJob = {
@@ -64,13 +65,24 @@ export async function claimDeliveries(leadId: string | null, limit: number) {
   }));
 }
 
-export async function completeDelivery(job: DeliveryJob, errorCode?: string) {
+export async function completeDelivery(
+  job: DeliveryJob,
+  outcome: DeliveryOutcome,
+) {
   const sql = db();
-  const delay = Math.min(3600, 30 * 2 ** Math.min(job.attempts - 1, 7));
+  const backoff = Math.min(3600, 30 * 2 ** Math.min(job.attempts - 1, 7));
+  const errorCode = outcome.errorCode;
+  const delay = Math.max(
+    backoff,
+    (errorCode ? outcome.retryAfterSeconds : undefined) ?? 0,
+  );
+  const providerMessageId =
+    outcome.errorCode === undefined ? outcome.providerMessageId : undefined;
   await sql`
     UPDATE lead_deliveries
     SET delivered_at = CASE WHEN ${!errorCode} THEN now() ELSE NULL END,
-        available_at = now() + (${delay} * interval '1 second'), lease_id = NULL, error_code = ${errorCode ?? null}
+        available_at = now() + (${delay} * interval '1 second'), lease_id = NULL,
+        error_code = ${errorCode ?? null}, provider_message_id = ${providerMessageId ?? null}
     WHERE lead_id = ${job.lead.id}::uuid AND channel = ${job.channel} AND lease_id = ${job.leaseId}::uuid
   `;
 }

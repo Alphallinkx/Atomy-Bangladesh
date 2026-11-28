@@ -17,7 +17,7 @@ Open [English](http://localhost:3000/en) or [বাংলা](http://localhost:3
 ## Where intake emails appear
 
 - In local preview mode, the form accepts test submissions in memory. Open the [admin email preview](http://localhost:3001/preview/admin-registration) after running `npm run email:dev` to view an example with sample data.
-- With live services configured, each new registration is emailed to the inboxes listed in `ADMIN_EMAIL`. Check Resend’s email activity for send status. If a visitor supplied an email address, they also receive a confirmation in their selected language.
+- With live services configured, each new registration is emailed to `ahmadmanan404@gmail.com` by default. Set `ADMIN_EMAIL` to override the recipient list. Check Resend’s email activity for send status. If a visitor supplied an email address, they also receive a confirmation in their selected language.
 - To test live delivery locally, configure the services below and set `DEV_PREVIEW=0`.
 
 ## Production configuration
@@ -26,7 +26,7 @@ Open [English](http://localhost:3000/en) or [বাংলা](http://localhost:3
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SITE_URL`, `CONTACT_EMAIL`                                                      | Set the HTTPS campaign origin and a monitored campaign email address. The origin supplies canonical URLs and the default Turnstile hostname.                                                                                                  |
 | `DATABASE_URL`                                                                   | Create a Neon Postgres database and apply [database/schema.sql](database/schema.sql) in the Neon SQL Editor or with `psql "$DATABASE_URL" -f database/schema.sql`. A lead and its delivery jobs are inserted in one atomic statement.         |
-| `RESEND_API_KEY`, `FROM_EMAIL`, `ADMIN_EMAIL`                                    | Use a sending key and a From address on a verified domain. Set one or more comma-separated admin recipients.                                                                                                                                  |
+| `RESEND_API_KEY`, `FROM_EMAIL`, `ADMIN_EMAIL`                                    | Use a sending key and a From address on a verified domain. Use the default Gmail recipient or set a comma-separated `ADMIN_EMAIL` override.                                                                                                   |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES`  | Create an Invisible Turnstile widget, authorize each deployment hostname and configure the matching keys. Set any additional permitted hostname in the comma-separated allowlist, including the primary hostname when overriding the default. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`          | Use the Upstash Redis REST credentials and a long random salt. The registration action allows five requests per network identifier in a rolling ten-minute window.                                                                            |
 | `CRON_SECRET`                                                                    | Set a random secret so scheduled Vercel requests can authenticate to the pending delivery worker.                                                                                                                                             |
@@ -40,7 +40,7 @@ Open [English](http://localhost:3000/en) or [বাংলা](http://localhost:3
 1. Add a domain or subdomain you control in Resend and publish the DNS records it provides for SPF and DKIM.
 2. Wait for Resend to show the domain as verified, then generate a sending API key for that domain.
 3. Set `FROM_EMAIL` to an address such as `Atomy Bangladesh <updates@launch.example.com>`. Set `CONTACT_EMAIL` to an inbox the campaign team monitors.
-4. Submit a staging lead to test the admin email, optional confirmation, and reply addresses. [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction)
+4. Submit a staging lead and check the Gmail inbox, the optional confirmation, and reply addresses. Resend uses the verified domain for `FROM_EMAIL`. Your Gmail address is the recipient. [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction)
 
 ### Vercel deployment
 
@@ -49,7 +49,7 @@ Open [English](http://localhost:3000/en) or [বাংলা](http://localhost:3
 3. Replace the illustrative assets in `public/images` with the approved campaign imagery, retaining the existing names or updating the imports. Replace the typographic logo and favicon with approved brand assets. Set `CONTACT_EMAIL` and verify the campaign privacy copy.
 4. Deploy and run the checklist below. The included Vercel cron is daily for compatibility with Hobby deployments. For a production plan supporting higher frequency, use `*/5 * * * *` to shorten recovery time for failed delivery jobs. [Vercel cron jobs](https://vercel.com/docs/schedules/cron-jobs)
 
-The server schedules delivery immediately after a successful database write. The scheduled worker processes pending jobs with a lease and retry delay. In the admin table, **Sent** means Resend accepted the message. Inbox delivery and bounces are visible in Resend. Review pending admin jobs when troubleshooting a provider outage. Resend's idempotency window is 24 hours, so check provider logs before manually replaying an older job whose acceptance is uncertain. [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys)
+The server schedules delivery immediately after a successful database write. The scheduled worker spaces out pending sends and respects provider retry delays. Apply the current database schema before deploying this update, including to existing databases. Accepted sends are recorded in `lead_deliveries.provider_message_id` for lookup in Resend. In the admin table, **Sent** means Resend accepted the message. Inbox delivery and bounces are visible in Resend. Review pending admin jobs when troubleshooting a provider outage. Resend's idempotency window is 24 hours, so check provider logs before manually replaying an older job whose acceptance is uncertain. [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
 Optional tracking requires a separate opt-in. Meta Pixel and Conversions API share the same event ID and event name. GA4 fires `generate_lead` in the browser. Marketing metadata uses an allowlist of UTM keys and `fbclid`. Stored landing and referrer URLs exclude query strings and fragments. [Meta deduplication](https://developers.facebook.com/documentation/ads-commerce/conversions-api/deduplicate-pixel-and-server-events) · [GA4 recommended events](https://developers.google.com/analytics/devguides/collection/ga4/reference/events#generate_lead)
 
@@ -58,7 +58,7 @@ Use `npm run build -- --webpack` as a local production check if the environment 
 ## Testing checklist
 
 - Run `npm run lint`, `npm run format:check`, `npm test`, `npm run build`, and `npm run typecheck`.
-- Submit local, international, pasted, and Bangla-digit Bangladesh numbers. Verify invalid length and prefixes, same-as-mobile synchronization, optional email, the city search and Other field, and a non-Bangladesh country.
+- Submit local, international, pasted, and Bangla-digit Bangladesh numbers. Verify invalid length and prefixes, the shared mobile and WhatsApp number, optional email, the city search and Other field, and a non-Bangladesh country.
 - Switch English and Bangla with campaign query parameters present. Revisit the root and check locale persistence. Validate translated FAQ, field errors, privacy page, and confirmation email.
 - Submit the same mobile number using two formats and two browser sessions. Confirm one lead and one admin delivery job. Attempt simultaneous submission and verify disabled submit feedback and deduplication.
 - Verify that a lead reaches Postgres before delivery. With staging credentials, check the admin email and reply address, optional confirmation, text versions, Dhaka timestamp, and phone/WhatsApp links. Simulate a failed send and confirm the worker retries the pending job after service recovers.

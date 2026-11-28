@@ -5,6 +5,7 @@ import { Flag } from "@/components/ui/flag";
 import { buttonVariants } from "@/components/ui/button";
 import { launchTime } from "@/config/site";
 import memorial from "@/public/images/memorial.webp";
+import { AboutVideo } from "./about-video";
 import { Countdown } from "./countdown";
 import type { Locale } from "@/i18n/routing";
 
@@ -93,6 +94,11 @@ export async function Hero({ locale }: { locale: Locale }) {
               <span className="free-stamp">{t("free")}</span>
               <ArrowUpRight size={20} aria-hidden="true" />
             </a>
+            <AboutVideo
+              label={t("about")}
+              closeLabel={t("closeVideo")}
+              watchLabel={t("watchVideo")}
+            />
           </div>
           {launch && (
             <Countdown
