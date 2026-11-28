@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "title": "Atomy Bangladesh | Pre-launch Registration",
+    "description": "Atomy is coming to Bangladesh. Join the free interest list for launch updates and learn about Atomy products and membership."
+  },
+  "nav": {
+    "tagline": "Better Life, A Brighter Future",
+    "global": "Global Success Together",
+    "register": "Register Free",
+    "skip": "Skip to content"
+  },
+  "hero": {
+    "eyebrow": "BANGLADESH PRE-LAUNCH",
+    "lead": "ATOMY IS COMING TO",
+    "country": "BANGLADESH!",
+    "subhead": "Be part of something bigger.",
+    "description": "Discover global products, membership benefits and a new business opportunity.",
+    "checklist": [
+      "Get launch updates",
+      "Learn about Atomy products",
+      "Discover membership opportunities",
+      "Be among the first to receive registration information"
+    ],
+    "cta": "Register Your Interest",
+    "free": "FREE",
+    "imageAlt": "Illustrative view of the National Martyrs’ Memorial across its reflecting pool with the Bangladesh flag",
+    "imageLabel": "National Martyrs’ Memorial",
+    "imagePlace": "Savar, Bangladesh",
+    "countdown": "Time until launch",
+    "units": ["Days", "Hours", "Minutes", "Seconds"]
+  },
+  "benefits": {
+    "eyebrow": "DISCOVER ATOMY",
+    "title": "Why Atomy?",
+    "intro": "Discover everyday products, explore membership and meet the community bringing Atomy to Bangladesh.",
+    "quality": {
+      "title": "Quality Products",
+      "description": "Explore skincare and everyday essentials with a focus on quality."
+    },
+    "wellness": {
+      "title": "Health & Wellness",
+      "description": "Discover products for your everyday wellness routine."
+    },
+    "business": {
+      "title": "Business Opportunity",
+      "description": "Learn how Atomy membership works and what it offers."
+    },
+    "community": {
+      "title": "Global Community",
+      "description": "Connect with a community that spans countries and cultures."
+    }
+  },
+  "brand": {
+    "intro": "Discover how Atomy brings everyday products and a worldwide membership community together.",
+    "pillars": [
+      "Premium Quality",
+      "Everyday Wellness",
+      "Business Opportunity",
+      "Global Network"
+    ],
+    "titleLead": "Atomy, a global brand",
+    "titleAccent": "Now in Bangladesh!"
+  },
+  "faq": {
+    "eyebrow": "GOOD TO KNOW",
+    "registration": {
+      "question": "What is this registration?",
+      "answer": "It puts you on the Atomy Bangladesh pre-launch interest list. We’ll share launch updates and information about products and membership when it becomes available."
+    },
+    "free": {
+      "question": "Is it free to register?",
+      "answer": "Yes. Joining the interest list is free and comes with no purchase commitment."
+    },
+    "launch": {
+      "question": "When is the launch?",
+      "answer": "We’ll share the confirmed launch date with the interest list as soon as it’s available.",
+      "scheduled": "The launch is scheduled for {date}, Bangladesh time."
+    },
+    "contact": {
+      "question": "How will you contact me?",
+      "answer": "We’ll use the WhatsApp number you provide. If you add an email address, we’ll also send a registration confirmation there."
+    },
+    "titleLead": "Your questions,",
+    "titleAccent": "answered."
+  },
+  "final": {
+    "title": "Get ready for Atomy Bangladesh.",
+    "description": "Join the free interest list to hear about the launch.",
+    "cta": "Register For Free"
+  },
+  "footer": {
+    "motto": "DREAM • SHARE • GROW",
+    "privacy": "Privacy policy",
+    "disclaimer": "Pre-launch interest registration only. Joining the list creates no membership or purchase commitment.",
+    "comingLead": "Atomy Bangladesh",
+    "comingAccent": "Coming Soon…"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "back": "Back to registration",
+    "collectionTitle": "Information we collect",
+    "collection": "We collect the contact details, location, interests and preferred language that you submit. We also collect limited campaign and device information, such as referral links and the date of registration, to operate the campaign.",
+    "useTitle": "How we use your information",
+    "use": "We use your details to manage the interest list, prevent spam and contact you about the Atomy Bangladesh launch. Our hosting, storage, spam prevention and email providers process information to deliver those services.",
+    "trackingTitle": "Optional measurement",
+    "tracking": "If you opt in, we may share a conversion event and limited matching information with Meta and Google Analytics to measure the campaign. You can leave this option unticked and still register.",
+    "contactTitle": "Your choices",
+    "contact": "You can ask us to update or remove your registration details or stop sending launch updates. Reply to a launch message to make a request.",
+    "email": "Contact the campaign team",
+    "spamTitle": "Spam prevention",
+    "spam": "We use Cloudflare Turnstile to help verify that registrations come from people. Read how Cloudflare handles this information.",
+    "spamLink": "Cloudflare Turnstile privacy addendum"
+  },
+  "form": {
+    "eyebrow": "FREE INTEREST LIST",
+    "title": "Your Atomy Bangladesh Pre-Launch Registration",
+    "subtitle": "অ্যাটমি বাংলাদেশ প্রি-লঞ্চ রেজিস্ট্রেশন",
+    "intro": "Leave your details to receive launch updates.",
+    "labels": {
+      "name": "Full Name / নাম",
+      "mobile": "Mobile Number / মোবাইল নম্বর",
+      "whatsapp": "WhatsApp Number / হোয়াটসঅ্যাপ নম্বর",
+      "email": "Email / ইমেইল",
+      "city": "City or District / শহর বা জেলা",
+      "country": "Country / দেশ",
+      "interest": "Interested In / আগ্রহের বিষয়",
+      "language": "Preferred Language / পছন্দের ভাষা",
+      "cityOther": "Your City / আপনার শহর"
+    },
+    "placeholders": {
+      "name": "e.g. Ayesha Rahman",
+      "phone": "1XXXXXXXXX",
+      "email": "you@example.com",
+      "city": "Search city or district",
+      "country": "Search country",
+      "cityOther": "Enter your city"
+    },
+    "options": {
+      "product": "Product",
+      "business": "Business",
+      "both": "Both",
+      "en": "English",
+      "bn": "বাংলা"
+    },
+    "optional": "Optional",
+    "same": "Same as mobile / মোবাইল নম্বরই",
+    "other": "Other / অন্যান্য",
+    "none": "No matches",
+    "contactStart": "I agree to be contacted about the Atomy Bangladesh launch. I have read the",
+    "contactEnd": ".",
+    "analytics": "Allow optional campaign measurement with Meta and Google Analytics.",
+    "privacy": "privacy policy",
+    "submit": "Join the Launch Interest List",
+    "submitSecond": "লঞ্চ আগ্রহ তালিকায় যুক্ত হন",
+    "submitting": "Joining the list…",
+    "secure": "Your details are used for launch updates.",
+    "verification": "If a verification prompt appears, complete it to submit.",
+    "errors": {
+      "name": "Enter your full name (at least 2 characters).",
+      "mobile": "Enter a valid Bangladesh mobile number.",
+      "whatsapp": "Enter a valid Bangladesh WhatsApp number.",
+      "email": "Enter a valid email address.",
+      "city": "Choose a city or district.",
+      "cityOther": "Enter your city.",
+      "country": "Choose a country.",
+      "interest": "Choose an interest.",
+      "language": "Choose your preferred language.",
+      "consent": "Agree to launch contact to join the list."
+    },
+    "messages": {
+      "success": "You’re on the list!",
+      "successBody": "Thank you! We’ll contact you on WhatsApp before launch.",
+      "duplicate": "You’re already registered.",
+      "duplicateBody": "This mobile number is already on the interest list. We’ll be in touch before launch.",
+      "verification": "Verification expired or could not be completed. Please try again.",
+      "limited": "Too many attempts. Please try again in a few minutes.",
+      "error": "We couldn’t complete your registration. Please try again.",
+      "retry": "Try Again",
+      "share": "Share with friends",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyError": "Copy the link from your browser."
+    },
+    "loading": "Loading registration…",
+    "javascript": "Enable JavaScript to use the registration form."
+  },
+  "email": {
+    "subject": "You’re on the Atomy Bangladesh interest list",
+    "heading": "Thank you for registering!",
+    "hello": "Hello",
+    "body": "You’re on the Atomy Bangladesh pre-launch interest list. We’ll contact you on WhatsApp before launch with updates about products and membership.",
+    "footer": "Dream • Share • Grow",
+    "unsubscribe": "Reply to this email if you’d like to stop receiving launch updates."
+  }
+}
