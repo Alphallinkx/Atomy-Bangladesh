@@ -4,7 +4,7 @@ import { site, localeUrl } from "@/config/site";
 import { applyContent, type SeoPage } from "./cms-model";
 import { getPublicCms, mediaUrl } from "./cms-store";
 
-export const seoPath = (page: SeoPage) => (page === "home" ? "" : "/privacy");
+const seoPath = (page: SeoPage) => (page === "home" ? "" : "/privacy");
 
 export async function seoAlternates(page: SeoPage) {
   const path = seoPath(page);

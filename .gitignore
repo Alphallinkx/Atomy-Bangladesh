@@ -11,3 +11,8 @@ next-env.d.ts
 .DS_Store
 
 .taste-skill/
+
+/coverage/
+*.log
+*.pem
+*.key

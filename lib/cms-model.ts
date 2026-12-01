@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n/locales";
 import en from "@/messages/en.json";
 import bn from "@/messages/bn.json";
 
-export const contentDefaults = { en, bn };
+const contentDefaults = { en, bn };
 export const contentGroups = {
   nav: "Navigation",
   hero: "Hero and video",
