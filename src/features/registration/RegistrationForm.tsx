@@ -44,7 +44,6 @@ import type en from "@/content/messages/en.json";
 import { submitRegistration } from "@/features/registration/actions";
 import {
   campaignData,
-  sendBrowserConversion,
   type TrackingIds,
 } from "@/features/registration/browser-tracking";
 import { Combobox } from "@/features/registration/Combobox";
@@ -294,7 +293,11 @@ export function RegistrationForm({
         setActiveError(result.status);
       }
       if (result.status === "success" && result.isNew && values.analytics) {
-        sendBrowserConversion(ids, result.eventId);
+        void import("@/features/registration/track-conversion")
+          .then(({ sendBrowserConversion }) =>
+            sendBrowserConversion(ids, result.eventId),
+          )
+          .catch(() => {});
       }
     } catch {
       setActiveError("error");

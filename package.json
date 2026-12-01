@@ -17,7 +17,7 @@
     "email:dev": "email dev --dir src/emails --port 3001",
     "dev:local": "node database/dev-local.mjs",
     "lint:fix": "eslint . --fix",
-    "analyze": "next experimental-analyze --output",
+    "analyze": "npm run build && node scripts/analyze-bundles.mjs",
     "prepare": "husky"
   },
   "dependencies": {

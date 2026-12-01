@@ -61,7 +61,7 @@ export function MotionLayer() {
       const sections = new IntersectionObserver(
         (entries, observer) => {
           for (const entry of entries) {
-            if (!Boolean(entry?.isIntersecting)) continue;
+            if (!entry.isIntersecting) continue;
             entry.target.setAttribute("data-revealed", "");
             observer.unobserve(entry.target);
           }
@@ -75,12 +75,8 @@ export function MotionLayer() {
       if (!fullMotion || !wide.matches) return;
 
       try {
-        const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-          import("gsap"),
-          import("gsap/ScrollTrigger"),
-        ]);
+        const { gsap, ScrollTrigger } = await import("@/lib/animations/gsap");
         if (version !== generation) return;
-        gsap.registerPlugin(ScrollTrigger);
 
         const context = gsap.context(() => {
           gsap.to("[data-parallax]", {

@@ -33,19 +33,27 @@ export const mediaUrl = (id: string) => `/api/media/${id}`;
 export const isId = (id: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
+const readImageAssignments = cache(async (): Promise<ImageAssignment> => {
+  const rows =
+    await db()`SELECT slot, m.id, m.filename, m.alt, m.width, m.height FROM content_images c JOIN media_assets m ON m.id = c.media_id`;
+  return Object.fromEntries(
+    rows.map(({ slot, ...media }) => [slot, media as MediaItem]),
+  );
+});
+
 export async function loadCms(locale: Locale): Promise<CmsData> {
   const sql = db();
-  const [text = [], images = [], seo = []] = await sql.transaction([
-    sql`SELECT field, value FROM content_translations WHERE locale = ${locale}`,
-    sql`SELECT slot, m.id, m.filename, m.alt, m.width, m.height FROM content_images c JOIN media_assets m ON m.id = c.media_id`,
-    sql`SELECT page, settings, CASE WHEN m.id IS NULL THEN NULL ELSE jsonb_build_object('id', m.id, 'filename', m.filename, 'alt', m.alt, 'width', m.width, 'height', m.height) END AS image
+  const [[text = [], seo = []], images] = await Promise.all([
+    sql.transaction([
+      sql`SELECT field, value FROM content_translations WHERE locale = ${locale}`,
+      sql`SELECT page, settings, CASE WHEN m.id IS NULL THEN NULL ELSE jsonb_build_object('id', m.id, 'filename', m.filename, 'alt', m.alt, 'width', m.width, 'height', m.height) END AS image
       FROM seo_pages s LEFT JOIN media_assets m ON m.id = s.image_id WHERE locale = ${locale}`,
+    ]),
+    readImageAssignments(),
   ]);
   return {
     text: Object.fromEntries(text.map(({ field, value }) => [field, value])),
-    images: Object.fromEntries(
-      images.map(({ slot, ...media }) => [slot, media as MediaItem]),
-    ),
+    images,
     seo: Object.fromEntries(
       seo.map(({ page, settings, image }) => [page, { settings, image }]),
     ),
@@ -73,11 +81,7 @@ export const getPublicImages = cache(async (): Promise<ImageAssignment> => {
   if (!process.env.DATABASE_URL) return {};
   await connection();
   try {
-    const rows =
-      await db()`SELECT slot, m.id, m.filename, m.alt, m.width, m.height FROM content_images c JOIN media_assets m ON m.id = c.media_id`;
-    return Object.fromEntries(
-      rows.map(({ slot, ...media }) => [slot, media as MediaItem]),
-    );
+    return await readImageAssignments();
   } catch (error) {
     if ((error as { code?: string }).code !== "42P01")
       console.error("CMS images unavailable");
