@@ -98,7 +98,7 @@ export async function processDeliveries(leadId: string | null, limit = 15) {
         };
       }
       if (outcome.errorCode) {
-        console.warn("Atomy delivery pending retry", {
+        console.error("Atomy delivery pending retry", {
           channel: job.channel,
           code: outcome.errorCode,
           attempt: job.attempts,

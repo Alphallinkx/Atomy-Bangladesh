@@ -8,6 +8,7 @@ const config: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "64kb" },
   },
+  logging: { serverFunctions: false },
   devIndicators: false,
   agentRules: false,
   turbopack: { root: process.cwd() },

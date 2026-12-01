@@ -77,3 +77,16 @@ Route groups preserve the public URLs. Tests and tooling now resolve source thro
 - `messages/bn.json` → `src/content/messages/bn.json`
 - `messages/en.json` → `src/content/messages/en.json`
 - `proxy.ts` → `src/proxy.ts`
+
+## Security, performance, and production essentials
+
+- `src/app/admin/route.ts` now delegates to `src/lib/server/admin-route.ts`. The admin route, auth helper, and UI separate route mapping, credential handling, and presentation. Admin requests enforce hashed production credentials, origin and stream bounds, reserved-key filtering, and no-store responses.
+- `src/proxy.ts`, `next.config.ts`, `src/instrumentation.ts`, `src/lib/server/env.ts`, and `.env.example` configure safe headers, CSP rollout, validated environment settings, sensitive-path 404 responses, and production build/logging controls.
+- `src/lib/server/services.ts`, `src/app/api/delivery/route.ts`, `src/app/api/media/[id]/route.ts`, `src/features/registration/registration-schema.ts`, and registration and delivery mail helpers enforce trust boundaries, request budgets, data bounds and safe logging.
+- `.github`, `.husky`, `eslint.config.mjs`, the npm manifest and lockfile, and tests add supply-chain checks, formatting and import rules, local pre-commit validation and defensive regression coverage.
+- `src/features/registration/track-conversion.ts` separates consent-only browser tracking from the form's initial chunk. `src/lib/animations/gsap.ts` centralizes the existing plugin registration. `src/lib/server/cms-store.ts` shares media assignment reads per render. `scripts/analyze-bundles.mjs` reports emitted chunk size and gzip size.
+- `src/styles/globals.css` and the admin UI preserve the original layout and improve mobile hit areas and viewport sizing. The route, UI and feature files touched in the security phase also received consistent import ordering.
+- `src/app/[locale]/(legal)/terms/page.tsx`, `src/content/status-pages.ts`, the locale catch-all, and error files add localized legal placeholders and production fallback views. Header changes preserve the exact locale-switch route on the new page.
+- `src/components/shared/StructuredData.tsx` moves JSON-LD rendering out of the marketing route and retains escaped payload and nonce. Metadata and manifest include the app and touch icons. `public/.well-known/security.txt` publishes the support contact.
+- `scripts/hash-admin-password.mjs` generates an Argon2id verifier from private stdin. The shared footer now uses the current year.
+- `README.md`, `docs/DEPLOYMENT.md`, and `docs/SECURITY.md` document setup, deployment, verification evidence and outstanding owner actions.

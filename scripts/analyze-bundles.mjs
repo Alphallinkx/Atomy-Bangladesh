@@ -18,4 +18,6 @@ const bundles = await Promise.all(
 );
 bundles.sort((a, b) => b.bytes - a.bytes);
 const total = bundles.reduce((sum, chunk) => sum + chunk.bytes, 0);
-console.log(JSON.stringify({ total, chunks: bundles.slice(0, 10) }, null, 2));
+process.stdout.write(
+  `${JSON.stringify({ total, chunks: bundles.slice(0, 10) }, null, 2)}\n`,
+);
