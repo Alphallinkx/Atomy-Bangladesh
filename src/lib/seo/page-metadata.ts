@@ -47,6 +47,7 @@ export async function pageMetadata(
 
   return {
     metadataBase: site.url,
+    manifest: "/manifest.webmanifest",
     title,
     description,
     keywords: settings?.keywords
@@ -84,6 +85,7 @@ export async function pageMetadata(
       images: [image],
     },
     icons: {
+      apple: "/apple-touch-icon.png",
       icon: data.images.favicon
         ? mediaUrl(data.images.favicon.id)
         : "/icon.svg",

@@ -9,21 +9,21 @@ import { getPublicImages } from "@/lib/server/cms-store";
 
 export async function Header({
   locale,
-  privacy = false,
+  path = "",
 }: {
   locale: Locale;
-  privacy?: boolean;
+  path?: "" | "/privacy" | "/terms";
 }) {
   const t = await getTranslations("nav");
   const { logo } = await getPublicImages();
-  const register = privacy ? `/${locale}#register` : "#register";
+  const register = path ? `/${locale}#register` : "#register";
   return (
     <>
       <a href="#main" className="skip-link">
         {t("skip")}
       </a>
       <header
-        className={privacy ? "site-header" : "site-header header-overlay"}
+        className={path ? "site-header" : "site-header header-overlay"}
         data-header
       >
         <div className="wrap header-inner">
@@ -39,7 +39,7 @@ export async function Header({
               <Globe2 size={16} aria-hidden="true" />
               {t("global")}
             </span>
-            <LocaleSwitch locale={locale} path={privacy ? "/privacy" : ""} />
+            <LocaleSwitch locale={locale} path={path} />
             <a
               className={buttonVariants()}
               href={register}

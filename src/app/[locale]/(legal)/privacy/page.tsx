@@ -26,7 +26,7 @@ export default async function Privacy({
   const t = await getTranslations("privacy");
   return (
     <>
-      <Header locale={locale} privacy />
+      <Header locale={locale} path="/privacy" />
       <main id="main" className="wrap privacy-page">
         <a href={`/${locale}#register`}>
           <ArrowLeft size={18} aria-hidden="true" />
