@@ -1,5 +1,5 @@
-import { countryOptions } from "../config/locations";
-import type { RawValues } from "../lib/registration-schema";
+import { countryOptions } from "@/config/locations";
+import type { RawValues } from "@/features/registration/registration-schema";
 
 export const countries = countryOptions("en");
 

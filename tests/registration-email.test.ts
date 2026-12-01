@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import nodemailer from "nodemailer";
-import { previewLead } from "../lib/email-content";
-import { adminRecipients, emailSettings } from "../lib/email-settings";
-import { sendRegistrationEmail } from "../lib/registration-email";
+import { previewLead } from "@/lib/server/email-content";
+import { adminRecipients, emailSettings } from "@/lib/server/email-settings";
+import { sendRegistrationEmail } from "@/lib/server/registration-email";
 
 test("defaults intake email to the campaign inbox and supports explicit overrides", () => {
   assert.deepEqual(adminRecipients(""), ["ahmadmanan404@gmail.com"]);
@@ -60,6 +60,7 @@ test("sends both registration emails through Resend and reports transient failur
     providerMessageId: "test-email-1",
   });
   const [admin] = requests;
+  assert.ok(admin);
   assert.match(admin.url, /\/emails$/);
   assert.equal(admin.key, `atomy/admin/${previewLead.id}`);
   assert.deepEqual(admin.body.to, ["ahmadmanan404@gmail.com"]);
@@ -71,6 +72,7 @@ test("sends both registration emails through Resend and reports transient failur
     providerMessageId: "test-email-2",
   });
   const confirmation = requests[1];
+  assert.ok(confirmation);
   assert.deepEqual(confirmation.body.to, [previewLead.values.email]);
   assert.equal(confirmation.body.reply_to, testEnv.CONTACT_EMAIL);
   assert.match(String(confirmation.body.text), /হোয়াটসঅ্যাপ/);
@@ -79,7 +81,7 @@ test("sends both registration emails through Resend and reports transient failur
     errorCode: "resend_rate_limit_exceeded",
     retryAfterSeconds: 45,
   });
-  assert.equal(requests[2].key, admin.key);
+  assert.equal(requests[2]?.key, admin.key);
 });
 
 test("uses Namecheap TLS and sends intake data to the configured inbox", async (t) => {

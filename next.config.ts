@@ -31,4 +31,4 @@ const config: NextConfig = {
   },
 };
 
-export default createNextIntlPlugin("./i18n/request.ts")(config);
+export default createNextIntlPlugin("./src/i18n/request.ts")(config);

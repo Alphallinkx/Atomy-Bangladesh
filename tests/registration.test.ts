@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { countries, fakeInput } from "./test-data";
-import { districtOptions } from "../config/locations";
-import { normalizePhone } from "../lib/registration-fields";
-import { submissionSchema } from "../lib/registration-schema";
-import { adminText, emailGroups, previewLead } from "../lib/email-content";
+import { districtOptions } from "@/config/locations";
+import { normalizePhone } from "@/features/registration/registration-fields";
+import { submissionSchema } from "@/features/registration/registration-schema";
 import {
-  confirmationCopy,
-  confirmationText,
-} from "../emails/lead-confirmation";
+  adminText,
+  emailGroups,
+  previewLead,
+} from "@/lib/server/email-content";
+import { confirmationCopy, confirmationText } from "@/emails/LeadConfirmation";
 
 test("normalizes each supported Bangladesh prefix, punctuation, and Bangla numerals", () => {
   for (const example of [
@@ -70,7 +71,7 @@ test("preserves normalized values and minimizes tracking URLs", () => {
 
 test("provides 64 bilingual districts and defaults country choices to Bangladesh", () => {
   assert.equal(districtOptions("en").length, 64);
-  assert.equal(countries[0].value, "BD");
+  assert.equal(countries[0]?.value, "BD");
   assert.equal(
     districtOptions("bn").find(({ value }) => value === "dhaka")?.label,
     "ঢাকা",
