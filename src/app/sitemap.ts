@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
+
+import { type SeoPage, seoPages } from "@/content/cms-model";
 import { locales } from "@/i18n/routing";
-import { seoPages, type SeoPage } from "@/content/cms-model";
-import { getPublicCms } from "@/lib/server/cms-store";
 import { seoAlternates } from "@/lib/seo/page-metadata";
+import { getPublicCms } from "@/lib/server/cms-store";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries = await Promise.all(

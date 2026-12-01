@@ -1,4 +1,5 @@
 import "server-only";
+
 import { z } from "zod/mini";
 
 const defaultAdminEmail = "ahmadmanan404@gmail.com";

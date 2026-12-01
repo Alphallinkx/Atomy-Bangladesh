@@ -1,6 +1,9 @@
 import "server-only";
+
 import { randomUUID } from "node:crypto";
+
 import { neon } from "@neondatabase/serverless";
+
 import type { Lead } from "@/features/registration/lead";
 import type { DeliveryOutcome } from "@/lib/server/registration-email";
 

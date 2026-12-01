@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countries, fakeInput } from "./test-data";
+
 import { districtOptions } from "@/config/locations";
+import { confirmationCopy, confirmationText } from "@/emails/LeadConfirmation";
 import { normalizePhone } from "@/features/registration/registration-fields";
 import { submissionSchema } from "@/features/registration/registration-schema";
 import {
@@ -9,7 +10,8 @@ import {
   emailGroups,
   previewLead,
 } from "@/lib/server/email-content";
-import { confirmationCopy, confirmationText } from "@/emails/LeadConfirmation";
+
+import { countries, fakeInput } from "./test-data";
 
 test("normalizes each supported Bangladesh prefix, punctuation, and Bangla numerals", () => {
   for (const example of [

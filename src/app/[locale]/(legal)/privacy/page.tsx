@@ -1,12 +1,13 @@
 import { ArrowLeft } from "lucide-react";
+import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
-import { Header } from "@/components/layout/Header";
+
 import { Footer } from "@/components/layout/Footer";
-import { pageMetadata } from "@/lib/seo/page-metadata";
+import { Header } from "@/components/layout/Header";
 import { site } from "@/config/site";
 import { locales } from "@/i18n/routing";
+import { pageMetadata } from "@/lib/seo/page-metadata";
 
 export async function generateMetadata({
   params,

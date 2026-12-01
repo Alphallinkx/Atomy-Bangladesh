@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { mediaUrl, type MediaItem } from "@/lib/server/cms-store";
+
+import { type MediaItem, mediaUrl } from "@/lib/server/cms-store";
 
 export function Logo({ image }: { image?: MediaItem }) {
   if (image)

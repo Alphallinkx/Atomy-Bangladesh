@@ -7,48 +7,41 @@ import {
   Link2,
   LoaderCircle,
   LockKeyhole,
+  type LucideIcon,
   Mail,
   MapPin,
   MessageCircle,
   Phone,
   Send,
   UserRound,
-  type LucideIcon,
 } from "lucide-react";
 import {
   AnimatePresence,
-  LazyMotion,
   domAnimation,
+  LazyMotion,
   m,
   useReducedMotion,
 } from "motion/react";
 import {
+  type InputHTMLAttributes,
+  type PointerEvent,
   useCallback,
   useMemo,
   useRef,
   useState,
-  type InputHTMLAttributes,
-  type PointerEvent,
 } from "react";
 import {
   Controller,
-  useForm,
-  useWatch,
   type Resolver,
+  useForm,
   type UseFormRegisterReturn,
+  useWatch,
 } from "react-hook-form";
-import { submitRegistration } from "@/features/registration/actions";
-import { countryOptions, districtOptions } from "@/config/locations";
-import type { Locale } from "@/i18n/routing";
-import {
-  asciiDigits,
-  interests,
-  normalizePhone,
-  type FieldName,
-} from "@/features/registration/registration-fields";
-import type { RawValues } from "@/features/registration/registration-schema";
-import type en from "@/content/messages/en.json";
+
 import { Button, buttonVariants } from "@/components/ui/Button";
+import { countryOptions, districtOptions } from "@/config/locations";
+import type en from "@/content/messages/en.json";
+import { submitRegistration } from "@/features/registration/actions";
 import {
   campaignData,
   sendBrowserConversion,
@@ -56,10 +49,18 @@ import {
 } from "@/features/registration/browser-tracking";
 import { Combobox } from "@/features/registration/Combobox";
 import {
+  asciiDigits,
+  type FieldName,
+  interests,
+  normalizePhone,
+} from "@/features/registration/registration-fields";
+import type { RawValues } from "@/features/registration/registration-schema";
+import { useRegistrationExperience } from "@/features/registration/RegistrationExperience";
+import {
   loadTurnstile,
   verifyBrowser,
 } from "@/features/registration/turnstile";
-import { useRegistrationExperience } from "@/features/registration/RegistrationExperience";
+import type { Locale } from "@/i18n/routing";
 
 type Copy = typeof en.form;
 type Props = {

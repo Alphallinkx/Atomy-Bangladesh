@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+
 import { faqKeys, launchTime, site } from "@/config/site";
 import type { Locale } from "@/i18n/routing";
 

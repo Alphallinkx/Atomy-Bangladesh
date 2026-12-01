@@ -1,4 +1,5 @@
 import "server-only";
+
 import { site } from "@/config/site";
 import {
   interestLabels,

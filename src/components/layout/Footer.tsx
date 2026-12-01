@@ -1,11 +1,12 @@
 import { ArrowUpRight, Mail } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 import localFont from "next/font/local";
+import { getTranslations } from "next-intl/server";
+
 import { buttonVariants } from "@/components/ui/Button";
-import { campaignSocials } from "@/config/campaign-media";
-import { getPublicImages } from "@/lib/server/cms-store";
 import { Logo } from "@/components/ui/Logo";
+import { campaignSocials } from "@/config/campaign-media";
 import type { Locale } from "@/i18n/routing";
+import { getPublicImages } from "@/lib/server/cms-store";
 
 const script = localFont({
   src: "../../styles/fonts/dancing-script-600.woff2",

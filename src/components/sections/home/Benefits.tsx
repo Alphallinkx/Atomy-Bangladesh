@@ -1,4 +1,7 @@
-import Image from "next/image";
+import wellness from "@public/images/atomy-health-products.jpg";
+import personalCare from "@public/images/atomy-personal-care.jpg";
+import business from "@public/images/business.webp";
+import community from "@public/images/community.webp";
 import {
   ArrowUpRight,
   Droplets,
@@ -6,14 +9,12 @@ import {
   HeartPulse,
   UsersRound,
 } from "lucide-react";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+
 import { campaignSocials } from "@/config/campaign-media";
 import { benefitKeys } from "@/config/site";
 import { getPublicImages, mediaUrl } from "@/lib/server/cms-store";
-import business from "@public/images/business.webp";
-import wellness from "@public/images/atomy-health-products.jpg";
-import personalCare from "@public/images/atomy-personal-care.jpg";
-import community from "@public/images/community.webp";
 
 const images = { personalCare, wellness, business, community };
 const icons = {

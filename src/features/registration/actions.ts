@@ -1,20 +1,21 @@
 "use server";
 
-import { after } from "next/server";
 import { headers } from "next/headers";
+import { after } from "next/server";
+
 import { districtExists, districts } from "@/config/locations";
 import { localeUrl, site } from "@/config/site";
-import { metaEnabled, processDeliveries } from "@/lib/server/delivery";
 import type { Lead } from "@/features/registration/lead";
-import { saveLead, type Channel } from "@/lib/server/lead-store";
 import {
-  fieldNames,
   type FieldName,
+  fieldNames,
 } from "@/features/registration/registration-fields";
 import {
   submissionSchema,
   type SubmitResult,
 } from "@/features/registration/registration-schema";
+import { metaEnabled, processDeliveries } from "@/lib/server/delivery";
+import { type Channel, saveLead } from "@/lib/server/lead-store";
 import {
   developmentPreview,
   rateAllowed,

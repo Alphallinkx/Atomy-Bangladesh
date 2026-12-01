@@ -10,6 +10,7 @@ import {
   Section,
   Text,
 } from "react-email";
+
 import { type Lead } from "@/features/registration/lead";
 import {
   emailGroups,

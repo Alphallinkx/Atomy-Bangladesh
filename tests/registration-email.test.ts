@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+
 import nodemailer from "nodemailer";
+
 import { previewLead } from "@/lib/server/email-content";
 import { adminRecipients, emailSettings } from "@/lib/server/email-settings";
 import { sendRegistrationEmail } from "@/lib/server/registration-email";

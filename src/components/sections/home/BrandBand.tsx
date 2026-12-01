@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
-import { BrandPillarIcon } from "@/components/ui/BrandPillarIcon";
 import { getTranslations } from "next-intl/server";
+
+import { BrandPillarIcon } from "@/components/ui/BrandPillarIcon";
 
 const Globe = dynamic(() =>
   import("@/components/sections/home/Globe").then((module) => module.Globe),

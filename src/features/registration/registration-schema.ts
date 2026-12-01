@@ -1,12 +1,13 @@
 import { z } from "zod/mini";
+
 import { countryExists, districtExists } from "@/config/locations";
-import { locales } from "@/i18n/locales";
 import {
   campaignFields,
+  type FieldName,
   interests,
   normalizePhone,
-  type FieldName,
 } from "@/features/registration/registration-fields";
+import { locales } from "@/i18n/locales";
 
 function clean(value: string) {
   return value
@@ -25,19 +26,35 @@ const phone = z.pipe(
 const email = z.email();
 const cleanString = (max: number) =>
   z.pipe(z.string().check(z.maxLength(max)), z.transform(clean));
+const plainText = (max: number) =>
+  z.pipe(
+    z.string().check(
+      z.maxLength(max),
+      z.refine((value) => !/[<>]/.test(value)),
+    ),
+    z.transform(clean),
+  );
+const optionalEmail = z.pipe(
+  z.string().check(
+    z.maxLength(254),
+    z.refine((value) => !/[\r\n]/.test(value)),
+  ),
+  z.transform(clean),
+);
 
 const registrationFields = z
   .object({
-    name: cleanString(100).check(z.minLength(2)),
+    name: plainText(100).check(z.minLength(2)),
     mobile: phone,
-    email: cleanString(254).check(
+    email: optionalEmail.check(
       z.refine((value) => !value || email.safeParse(value).success),
     ),
-    city: z
-      .string()
-      .check(z.refine((value) => value === "other" || districtExists(value))),
-    cityOther: cleanString(100),
-    country: z.string().check(z.refine(countryExists)),
+    city: z.string().check(
+      z.maxLength(64),
+      z.refine((value) => value === "other" || districtExists(value)),
+    ),
+    cityOther: plainText(100),
+    country: z.string().check(z.length(2), z.refine(countryExists)),
     interest: z.enum(interests),
     language: z.enum(locales),
     consent: z.boolean().check(z.refine(Boolean)),

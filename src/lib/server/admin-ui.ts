@@ -1,14 +1,15 @@
 import "server-only";
-import type { Locale } from "@/i18n/locales";
+
 import {
-  contentGroups,
   contentFields,
+  contentGroups,
   imageSlots,
   seoFields,
-  seoPages,
   type SeoPage,
+  seoPages,
 } from "@/content/cms-model";
-import type { MediaItem, loadCms } from "@/lib/server/cms-store";
+import type { Locale } from "@/i18n/locales";
+import type { loadCms, MediaItem } from "@/lib/server/cms-store";
 
 export const tabs = {
   content: "Content",

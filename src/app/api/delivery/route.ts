@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
+
 import { processDeliveries } from "@/lib/server/delivery";
+import { requestIp, scopedLimit } from "@/lib/server/services";
 
 export const maxDuration = 60;
 
@@ -13,6 +15,18 @@ export async function GET(request: Request) {
     !timingSafeEqual(received, expected)
   ) {
     return new Response(null, { status: 401 });
+  }
+  try {
+    if (!(await scopedLimit("cron", requestIp(request.headers))))
+      return new Response(null, {
+        status: 429,
+        headers: { "Cache-Control": "no-store", "Retry-After": "600" },
+      });
+  } catch {
+    return new Response(null, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
   try {
     return Response.json(await processDeliveries(null, 40), {

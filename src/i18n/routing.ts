@@ -1,7 +1,8 @@
 import { defineRouting } from "next-intl/routing";
+
 import { locales } from "@/i18n/locales";
 
-export { locales, type Locale } from "@/i18n/locales";
+export { type Locale, locales } from "@/i18n/locales";
 
 export const routing = defineRouting({
   locales,

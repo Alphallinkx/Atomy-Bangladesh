@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import type { Locale } from "@/i18n/locales";
-import { site, localeUrl } from "@/config/site";
+
+import { localeUrl, site } from "@/config/site";
 import { applyContent, type SeoPage } from "@/content/cms-model";
+import type { Locale } from "@/i18n/locales";
 import { getPublicCms, mediaUrl } from "@/lib/server/cms-store";
 
 const seoPath = (page: SeoPage) => (page === "home" ? "" : "/privacy");

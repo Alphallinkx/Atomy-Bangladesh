@@ -8,9 +8,10 @@ import {
   Section,
   Text,
 } from "react-email";
-import type { Locale } from "@/i18n/routing";
-import en from "@/content/messages/en.json";
+
 import bn from "@/content/messages/bn.json";
+import en from "@/content/messages/en.json";
+import type { Locale } from "@/i18n/routing";
 import { previewLead } from "@/lib/server/email-content";
 
 export function confirmationCopy(locale: Locale) {

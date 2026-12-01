@@ -23,6 +23,9 @@ export function campaignData(locale: Locale): Tracking {
 
 function load(src: string) {
   const script = document.createElement("script");
+  const nonce =
+    document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce;
+  if (nonce) script.nonce = nonce;
   script.async = true;
   script.src = src;
   document.head.append(script);

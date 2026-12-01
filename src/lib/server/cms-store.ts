@@ -1,15 +1,18 @@
 import "server-only";
+
 import { randomUUID } from "node:crypto";
-import { cache } from "react";
+
 import { connection } from "next/server";
+import { cache } from "react";
 import sharp from "sharp";
-import { db } from "@/lib/server/lead-store";
+
 import {
   applyContent,
   type SeoPage,
   type SeoSettings,
 } from "@/content/cms-model";
 import type { Locale } from "@/i18n/locales";
+import { db } from "@/lib/server/lead-store";
 
 export type MediaItem = {
   id: string;

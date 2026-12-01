@@ -1,6 +1,7 @@
-import Image from "next/image";
-import { getPublicImages, mediaUrl } from "@/lib/server/cms-store";
 import globe from "@public/images/brand-globe.webp";
+import Image from "next/image";
+
+import { getPublicImages, mediaUrl } from "@/lib/server/cms-store";
 
 export async function Globe() {
   const { globe: image } = await getPublicImages();

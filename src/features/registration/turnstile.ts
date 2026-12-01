@@ -24,6 +24,9 @@ export function loadTurnstile() {
   if (!loading) {
     loading = new Promise<Turnstile>((resolve, reject) => {
       const script = document.createElement("script");
+      const nonce =
+        document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce;
+      if (nonce) script.nonce = nonce;
       const fail = () => {
         window.clearTimeout(timeout);
         script.remove();

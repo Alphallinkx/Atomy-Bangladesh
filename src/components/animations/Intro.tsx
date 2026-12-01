@@ -1,5 +1,7 @@
-import { getPublicImages } from "@/lib/server/cms-store";
+import { headers } from "next/headers";
+
 import { Logo } from "@/components/ui/Logo";
+import { getPublicImages } from "@/lib/server/cms-store";
 
 const reveal = `
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash) {
@@ -8,7 +10,10 @@ const reveal = `
 `;
 
 export async function Intro() {
-  const { logo } = await getPublicImages();
+  const [{ logo }, requestHeaders] = await Promise.all([
+    getPublicImages(),
+    headers(),
+  ]);
   return (
     <>
       <div className="intro-curtain" aria-hidden="true">
@@ -16,7 +21,10 @@ export async function Intro() {
           <Logo image={logo} />
         </div>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: reveal }} />
+      <script
+        nonce={requestHeaders.get("x-nonce") ?? undefined}
+        dangerouslySetInnerHTML={{ __html: reveal }}
+      />
     </>
   );
 }

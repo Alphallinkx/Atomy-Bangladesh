@@ -1,14 +1,15 @@
-import Image from "next/image";
-import { ArrowUpRight, Check } from "lucide-react";
-import { getTranslations } from "next-intl/server";
-import { Flag } from "@/components/ui/Flag";
-import { buttonVariants } from "@/components/ui/Button";
-import { launchTime } from "@/config/site";
-import { getPublicImages, mediaUrl } from "@/lib/server/cms-store";
 import memorial from "@public/images/memorial.webp";
+import { ArrowUpRight, Check } from "lucide-react";
+import Image from "next/image";
+import { getTranslations } from "next-intl/server";
+
 import { AboutVideo } from "@/components/sections/home/AboutVideo";
 import { Countdown } from "@/components/sections/home/Countdown";
+import { buttonVariants } from "@/components/ui/Button";
+import { Flag } from "@/components/ui/Flag";
+import { launchTime } from "@/config/site";
 import type { Locale } from "@/i18n/routing";
+import { getPublicImages, mediaUrl } from "@/lib/server/cms-store";
 
 export async function Hero({ locale }: { locale: Locale }) {
   const t = await getTranslations("hero");

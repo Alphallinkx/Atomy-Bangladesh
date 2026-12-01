@@ -1,12 +1,15 @@
+import "../../styles/globals.css";
+
 import type { Viewport } from "next";
+import localFont from "next/font/local";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
-import localFont from "next/font/local";
 import type { ReactNode } from "react";
+
 import { WhatsAppChat } from "@/components/ui/WhatsappChat";
 import { routing } from "@/i18n/routing";
-import "../../styles/globals.css";
 
 const jakarta = localFont({
   src: "../../styles/fonts/plus-jakarta-sans.woff2",
@@ -37,6 +40,7 @@ export default async function LocaleLayout({
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
+  if (process.env.NODE_ENV === "production") await connection();
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);

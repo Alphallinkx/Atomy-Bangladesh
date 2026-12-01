@@ -1,9 +1,10 @@
 import { getMessages } from "next-intl/server";
+
 import { localeUrl } from "@/config/site";
-import type { Locale } from "@/i18n/routing";
 import type en from "@/content/messages/en.json";
-import { cmsMessages, getPublicImages, mediaUrl } from "@/lib/server/cms-store";
 import { RegistrationExperience } from "@/features/registration/RegistrationExperience";
+import type { Locale } from "@/i18n/routing";
+import { cmsMessages, getPublicImages, mediaUrl } from "@/lib/server/cms-store";
 
 export async function Registration({ locale }: { locale: Locale }) {
   const [copy, otherCopy, images] = await Promise.all([

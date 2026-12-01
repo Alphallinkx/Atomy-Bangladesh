@@ -1,10 +1,11 @@
 import { ArrowUpRight, Globe2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+
+import { LocaleSwitch } from "@/components/layout/LocaleSwitch";
+import { buttonVariants } from "@/components/ui/Button";
+import { Logo } from "@/components/ui/Logo";
 import type { Locale } from "@/i18n/routing";
 import { getPublicImages } from "@/lib/server/cms-store";
-import { Logo } from "@/components/ui/Logo";
-import { buttonVariants } from "@/components/ui/Button";
-import { LocaleSwitch } from "@/components/layout/LocaleSwitch";
 
 export async function Header({
   locale,

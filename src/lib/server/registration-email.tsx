@@ -1,15 +1,17 @@
 import "server-only";
+
 import nodemailer from "nodemailer";
 import { render } from "react-email";
 import { Resend } from "resend";
+
 import AdminRegistration from "@/emails/AdminRegistration";
 import LeadConfirmation, {
   confirmationCopy,
   confirmationText,
 } from "@/emails/LeadConfirmation";
+import { interestLabels, type Lead } from "@/features/registration/lead";
 import { adminText } from "@/lib/server/email-content";
 import { emailSettings } from "@/lib/server/email-settings";
-import { interestLabels, type Lead } from "@/features/registration/lead";
 
 export type DeliveryOutcome =
   | { providerMessageId?: string; errorCode?: undefined }
@@ -38,12 +40,13 @@ export async function sendRegistrationEmail(
       copy={copy}
     />
   );
+  const subjectField = (value: string) => value.replace(/[\r\n]/g, " ");
   const message = {
     from: settings.from,
     to: recipients,
     subject: admin
-      ? `🆕 Atomy BD Registration: ${lead.values.name} – ${interestLabels[lead.values.interest]} (${lead.city})`
-      : copy.subject,
+      ? `🆕 Atomy BD Registration: ${subjectField(lead.values.name)} – ${interestLabels[lead.values.interest]} (${subjectField(lead.city)})`
+      : subjectField(copy.subject),
     replyTo: admin ? lead.values.email || undefined : settings.contact,
     text: admin
       ? adminText(lead)

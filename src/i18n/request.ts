@@ -1,7 +1,8 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
-import { cmsMessages } from "@/lib/server/cms-store";
+
 import { routing } from "@/i18n/routing";
+import { cmsMessages } from "@/lib/server/cms-store";
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const candidate = await requestLocale;

@@ -1,17 +1,18 @@
 "use client";
 
-import Image from "next/image";
+import memorial from "@public/images/memorial.webp";
 import { Send, X } from "lucide-react";
+import Image from "next/image";
 import {
+  type ComponentProps,
   createContext,
   useContext,
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
 } from "react";
+
 import type en from "@/content/messages/en.json";
-import memorial from "@public/images/memorial.webp";
 import { DeferredRegistration } from "@/features/registration/DeferredRegistration";
 
 type Completion = "success" | "duplicate";

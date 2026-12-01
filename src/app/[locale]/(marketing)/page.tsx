@@ -1,21 +1,23 @@
 import { ArrowUpRight } from "lucide-react";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { notFound } from "next/navigation";
+
+import { Intro } from "@/components/animations/Intro";
+import { MotionLayer } from "@/components/animations/MotionLayer";
+import { FinalCta, Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { Hero } from "@/components/sections/home/Hero";
 import { Benefits } from "@/components/sections/home/Benefits";
 import { BrandBand } from "@/components/sections/home/BrandBand";
 import { Faq, getFaq } from "@/components/sections/home/Faq";
-import { FinalCta, Footer } from "@/components/layout/Footer";
-import { MotionLayer } from "@/components/animations/MotionLayer";
-import { Intro } from "@/components/animations/Intro";
+import { Hero } from "@/components/sections/home/Hero";
 import { buttonVariants } from "@/components/ui/Button";
+import { site } from "@/config/site";
 import { Registration } from "@/features/registration/Registration";
+import { locales } from "@/i18n/routing";
 import { pageMetadata } from "@/lib/seo/page-metadata";
 import { getPublicCms, mediaUrl } from "@/lib/server/cms-store";
-import { site } from "@/config/site";
-import { locales } from "@/i18n/routing";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">) {
   const { locale } = await params;
@@ -54,6 +56,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   return (
     <>
       <script
+        nonce={(await headers()).get("x-nonce") ?? undefined}
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),

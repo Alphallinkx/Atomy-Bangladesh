@@ -1,7 +1,11 @@
 import "server-only";
+
 import { createHash, createHmac } from "node:crypto";
+import { isIP } from "node:net";
+
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+
 import { site } from "@/config/site";
 import { emailSettings } from "@/lib/server/email-settings";
 
@@ -24,20 +28,53 @@ export function servicesReady() {
 }
 
 export function requestIp(headers: Headers) {
-  const forwarded = process.env.VERCEL
-    ? (headers.get("x-vercel-forwarded-for") ?? headers.get("x-real-ip"))
-    : (headers.get("x-forwarded-for") ?? headers.get("x-real-ip"));
-  return forwarded?.split(",")[0]?.trim().slice(0, 64) ?? "";
+  const name =
+    process.env.VERCEL === "1"
+      ? "x-vercel-forwarded-for"
+      : process.env.TRUSTED_PROXY_HEADER === "x-real-ip"
+        ? "x-real-ip"
+        : "";
+  const ip = name ? headers.get(name)?.trim() : "";
+  return ip && isIP(ip) !== 0 ? ip : "";
 }
 
-let limiter: Ratelimit | undefined;
-export async function rateAllowed(ip: string) {
-  limiter ??= new Ratelimit({
-    redis: Redis.fromEnv(),
-    limiter: Ratelimit.slidingWindow(5, "10 m"),
-    prefix: "atomy:registration",
-  });
-  const id = createHmac("sha256", process.env.RATE_LIMIT_SALT!)
+const policies = { registration: 5, admin: 120, media: 240, cron: 20 } as const;
+type Scope = keyof typeof policies;
+const clients = new Map<Scope, Ratelimit>();
+const local = new Map<Scope, { count: number; expires: number }>();
+
+export async function scopedLimit(scope: Scope, ip: string) {
+  const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, RATE_LIMIT_SALT } =
+    process.env;
+  if (
+    !UPSTASH_REDIS_REST_URL ||
+    !UPSTASH_REDIS_REST_TOKEN ||
+    !RATE_LIMIT_SALT
+  ) {
+    if (process.env.VERCEL === "1" || site.url.protocol === "https:")
+      throw new Error("Rate limit service is not configured");
+    const now = Date.now();
+    const record = local.get(scope);
+    if (!record || record.expires <= now) {
+      local.set(scope, { count: 1, expires: now + 600000 });
+      return true;
+    }
+    return ++record.count <= policies[scope];
+  }
+  let limiter = clients.get(scope);
+  if (!limiter) {
+    limiter = new Ratelimit({
+      redis: new Redis({
+        url: UPSTASH_REDIS_REST_URL,
+        token: UPSTASH_REDIS_REST_TOKEN,
+      }),
+      limiter: Ratelimit.slidingWindow(policies[scope], "10 m"),
+      prefix: `atomy:${scope}`,
+      timeout: 2500,
+    });
+    clients.set(scope, limiter);
+  }
+  const id = createHmac("sha256", RATE_LIMIT_SALT)
     .update(ip || "unavailable")
     .digest("hex");
   const result = await limiter.limit(id);
@@ -45,6 +82,8 @@ export async function rateAllowed(ip: string) {
     throw new Error("Rate limit service timed out");
   return result.success;
 }
+
+export const rateAllowed = (ip: string) => scopedLimit("registration", ip);
 
 export async function verifyChallenge(token: string, ip: string) {
   if (!token) return false;

@@ -1,14 +1,16 @@
 import "server-only";
+
 import { setTimeout as delay } from "node:timers/promises";
+
 import { localeUrl } from "@/config/site";
 import { applyContent } from "@/content/cms-model";
-import { loadCms } from "@/lib/server/cms-store";
 import type { Lead } from "@/features/registration/lead";
-import {
-  sendRegistrationEmail,
-  type DeliveryOutcome,
-} from "@/lib/server/registration-email";
+import { loadCms } from "@/lib/server/cms-store";
 import { claimDeliveries, completeDelivery } from "@/lib/server/lead-store";
+import {
+  type DeliveryOutcome,
+  sendRegistrationEmail,
+} from "@/lib/server/registration-email";
 import { hash } from "@/lib/server/services";
 
 function metaPixel() {

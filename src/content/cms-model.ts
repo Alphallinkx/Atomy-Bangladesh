@@ -1,6 +1,6 @@
-import type { Locale } from "@/i18n/locales";
-import en from "@/content/messages/en.json";
 import bn from "@/content/messages/bn.json";
+import en from "@/content/messages/en.json";
+import type { Locale } from "@/i18n/locales";
 
 const contentDefaults = { en, bn };
 export const contentGroups = {

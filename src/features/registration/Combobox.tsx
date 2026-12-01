@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
+
 import type { LocationOption } from "@/config/locations";
 
 type Props = {

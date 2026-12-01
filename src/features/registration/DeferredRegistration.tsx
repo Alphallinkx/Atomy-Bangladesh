@@ -1,12 +1,13 @@
 "use client";
 
 import {
+  type ComponentProps,
   useCallback,
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
 } from "react";
+
 import { Button } from "@/components/ui/Button";
 import type { RegistrationForm } from "@/features/registration/RegistrationForm";
 
