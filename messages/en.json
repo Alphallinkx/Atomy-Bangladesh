@@ -7,7 +7,11 @@
     "tagline": "Better Life, A Brighter Future",
     "global": "Global Success Together",
     "register": "Register Free",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "whatsappHelp": "Need help?",
+    "whatsappChat": "Chat with us",
+    "whatsappChatLabel": "Chat with us on WhatsApp",
+    "whatsappOpen": "Open WhatsApp"
   },
   "hero": {
     "eyebrow": "BANGLADESH PRE-LAUNCH",
@@ -36,21 +40,25 @@
     "eyebrow": "DISCOVER ATOMY",
     "title": "Why Atomy?",
     "intro": "Discover everyday products, explore membership and meet the community bringing Atomy to Bangladesh.",
-    "quality": {
-      "title": "Quality Products",
-      "description": "Explore skincare and everyday essentials with a focus on quality."
+    "personalCare": {
+      "title": "Beauty & Personal Care Products",
+      "description": "Explore everyday essentials for skin and oral care.",
+      "imageAlt": "Atomy personal care kit with cleansers, skincare, toothpaste, and toothbrushes"
     },
     "wellness": {
-      "title": "Health & Wellness",
-      "description": "Discover products for your everyday wellness routine."
+      "title": "Health & Wellness Products",
+      "description": "Discover products for your everyday wellness routine.",
+      "imageAlt": "Atomy HemoHIM, Probiotics 10+, Vitamin C, and Finezyme boxes"
     },
     "business": {
       "title": "Business Opportunity",
-      "description": "Learn how Atomy membership works and what it offers."
+      "description": "Learn how Atomy membership works and what it offers.",
+      "imageAlt": "Two people working together at a laptop"
     },
     "community": {
       "title": "Global Community",
-      "description": "Connect with a community that spans countries and cultures."
+      "description": "Connect with a community that spans countries and cultures.",
+      "imageAlt": "Globe with illuminated connections between continents"
     }
   },
   "brand": {
@@ -95,6 +103,7 @@
     "motto": "DREAM • SHARE • GROW",
     "privacy": "Privacy policy",
     "disclaimer": "Pre-launch interest registration only. Joining the list creates no membership or purchase commitment.",
+    "developedBy": "Developed by",
     "comingLead": "Atomy Bangladesh",
     "comingAccent": "Coming Soon…"
   },
@@ -113,6 +122,12 @@
     "spamTitle": "Spam prevention",
     "spam": "We use Cloudflare Turnstile to help verify that registrations come from people. Read how Cloudflare handles this information.",
     "spamLink": "Cloudflare Turnstile privacy addendum"
+  },
+  "registrationPopup": {
+    "eyebrow": "ATOMY BANGLADESH PRE-LAUNCH",
+    "title": "Be first to know.",
+    "description": "Join the free interest list for launch updates and find out when registration opens.",
+    "close": "Close registration popup"
   },
   "form": {
     "eyebrow": "FREE INTEREST LIST",

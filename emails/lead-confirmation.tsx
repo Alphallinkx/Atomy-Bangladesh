@@ -17,8 +17,11 @@ export function confirmationCopy(locale: Locale) {
   return locale === "bn" ? bn.email : en.email;
 }
 
-export function confirmationText(name: string, locale: Locale) {
-  const copy = confirmationCopy(locale);
+export function confirmationText(
+  name: string,
+  locale: Locale,
+  copy = confirmationCopy(locale),
+) {
   return [
     `${copy.hello}, ${name}!`,
     "",
@@ -33,11 +36,12 @@ export function confirmationText(name: string, locale: Locale) {
 export default function LeadConfirmation({
   name = previewLead.values.name,
   locale = "bn",
+  copy = confirmationCopy(locale),
 }: {
   name?: string;
   locale?: Locale;
+  copy?: ReturnType<typeof confirmationCopy>;
 }) {
-  const copy = confirmationCopy(locale);
   return (
     <Html lang={locale}>
       <Head />

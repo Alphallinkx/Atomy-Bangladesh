@@ -26,10 +26,11 @@ export async function saveLead(lead: Lead, channels: Channel[]) {
       VALUES (${lead.id}::uuid, ${lead.values.mobile}, ${JSON.stringify(lead)}::jsonb, ${lead.registeredAt}::timestamptz)
       ON CONFLICT DO NOTHING
       RETURNING id
+    ), queued AS (
+      INSERT INTO lead_deliveries (lead_id, channel)
+        SELECT id, unnest(${channels}::text[]) FROM inserted
     )
-    INSERT INTO lead_deliveries (lead_id, channel)
-      SELECT id, unnest(${channels}::text[]) FROM inserted
-    RETURNING lead_id
+    SELECT id FROM inserted
   `;
   if (added.length) return "inserted";
   const existing =

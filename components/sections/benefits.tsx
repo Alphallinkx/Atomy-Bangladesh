@@ -1,22 +1,23 @@
 import Image from "next/image";
 import {
   ArrowUpRight,
+  Droplets,
   Globe2,
   HeartPulse,
-  Sparkles,
   UsersRound,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { campaignSocials } from "@/config/campaign-media";
 import { benefitKeys } from "@/config/site";
-import quality from "@/public/images/quality.webp";
-import wellness from "@/public/images/wellness.webp";
+import { getPublicImages, mediaUrl } from "@/lib/cms-store";
 import business from "@/public/images/business.webp";
+import wellness from "@/public/images/atomy-health-products.jpg";
+import personalCare from "@/public/images/atomy-personal-care.jpg";
 import community from "@/public/images/community.webp";
 
-const images = { quality, wellness, business, community };
+const images = { personalCare, wellness, business, community };
 const icons = {
-  quality: Sparkles,
+  personalCare: Droplets,
   wellness: HeartPulse,
   business: UsersRound,
   community: Globe2,
@@ -24,6 +25,7 @@ const icons = {
 
 export async function Benefits() {
   const t = await getTranslations("benefits");
+  const assigned = await getPublicImages();
   return (
     <section className="benefits" aria-labelledby="benefits-heading">
       <div data-reveal>
@@ -34,22 +36,33 @@ export async function Benefits() {
       <div className="benefit-grid" data-reveal>
         {benefitKeys.map((key) => {
           const Icon = icons[key];
+          const image = assigned[key];
           return (
             <a
               className="benefit-card"
               key={key}
-              href={campaignSocials.youtube}
+              href={
+                key === "community"
+                  ? campaignSocials.facebook
+                  : campaignSocials.youtube
+              }
               target="_blank"
               rel="noopener noreferrer"
               data-reveal-item
             >
-              <div className={`benefit-image benefit-${key}`}>
+              <div
+                className="benefit-image"
+                data-contained={
+                  key === "personalCare" && !image ? true : undefined
+                }
+              >
                 <Image
-                  src={images[key]}
-                  alt=""
+                  src={image ? mediaUrl(image.id) : images[key]}
+                  alt={image ? image.alt : t(`${key}.imageAlt`)}
                   fill
-                  placeholder="blur"
-                  sizes="(max-width: 460px) 45vw, (max-width: 920px) 46vw, 340px"
+                  placeholder={image ? "empty" : "blur"}
+                  unoptimized={!!image}
+                  sizes="(max-width: 1050px) 45vw, 365px"
                 />
               </div>
               <div className="benefit-copy">

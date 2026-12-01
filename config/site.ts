@@ -19,7 +19,7 @@ export function localeUrl(locale: Locale, path = "") {
 
 export const faqKeys = ["registration", "free", "launch", "contact"] as const;
 export const benefitKeys = [
-  "quality",
+  "personalCare",
   "wellness",
   "business",
   "community",

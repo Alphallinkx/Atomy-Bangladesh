@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --import tsx --test tests/*.test.ts",
-    "email:dev": "email dev --dir emails --port 3001"
+    "email:dev": "email dev --dir emails --port 3001",
+    "dev:local": "node database/dev-local.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
@@ -30,18 +31,22 @@
     "motion": "^14.14.0",
     "next": "^16.4.6",
     "next-intl": "^4.16.2",
+    "nodemailer": "^10.6.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-email": "6.11.17",
     "react-hook-form": "^7.92.0",
     "resend": "^6.40.1",
+    "sharp": "^0.35.5",
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
     "@react-email/ui": "6.11.17",
     "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",

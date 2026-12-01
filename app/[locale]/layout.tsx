@@ -1,10 +1,10 @@
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
 import { hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { site, localeUrl } from "@/config/site";
+import { WhatsAppChat } from "@/components/ui/whatsapp-chat";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -30,53 +30,6 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({
-  params,
-}: LayoutProps<"/[locale]">): Promise<Metadata> {
-  const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
-  const t = await getTranslations({ locale, namespace: "meta" });
-  const title = t("title");
-  const description = t("description");
-  const image = {
-    url: "/images/share.jpg",
-    width: 1200,
-    height: 630,
-    alt: title,
-  };
-  return {
-    metadataBase: site.url,
-    title,
-    description,
-    alternates: {
-      canonical: localeUrl(locale),
-      languages: {
-        en: localeUrl("en"),
-        bn: localeUrl("bn"),
-        "x-default": localeUrl("en"),
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      url: localeUrl(locale),
-      images: [image],
-      locale: locale === "bn" ? "bn_BD" : "en_BD",
-      alternateLocale: [locale === "bn" ? "en_BD" : "bn_BD"],
-      siteName: site.name,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [image],
-    },
-    icons: { icon: "/icon.svg" },
-    other: { "page-type": "product", "site-kind": "other" },
-  };
-}
-
 export default async function LocaleLayout({
   children,
   params,
@@ -95,7 +48,10 @@ export default async function LocaleLayout({
       suppressHydrationWarning
       className={`${jakarta.variable} ${bangla.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <WhatsAppChat />
+      </body>
     </html>
   );
 }

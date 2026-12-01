@@ -10,9 +10,10 @@ import {
 import { Button } from "@/components/ui/button";
 import type { RegistrationForm } from "./registration-form";
 
-export function DeferredRegistration(
-  props: ComponentProps<typeof RegistrationForm>,
-) {
+export function DeferredRegistration({
+  eager = false,
+  ...props
+}: ComponentProps<typeof RegistrationForm> & { eager?: boolean }) {
   const marker = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
   const [Form, setForm] = useState<typeof RegistrationForm | null>(null);
@@ -31,6 +32,10 @@ export function DeferredRegistration(
   }, []);
 
   useEffect(() => {
+    if (eager) {
+      const frame = requestAnimationFrame(load);
+      return () => cancelAnimationFrame(frame);
+    }
     const section = marker.current?.closest("#register");
     if (!section) return;
 
@@ -65,7 +70,7 @@ export function DeferredRegistration(
       window.removeEventListener("hashchange", onAnchor);
       document.removeEventListener("click", onRegisterLink, true);
     };
-  }, [load]);
+  }, [eager, load]);
 
   return (
     <div ref={marker}>

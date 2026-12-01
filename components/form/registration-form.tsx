@@ -56,6 +56,7 @@ import {
 } from "./browser-tracking";
 import { Combobox } from "./combobox";
 import { loadTurnstile, verifyBrowser } from "./turnstile";
+import { useRegistrationExperience } from "./registration-experience";
 
 type Copy = typeof en.form;
 type Props = {
@@ -65,11 +66,12 @@ type Props = {
   siteKey: string;
   ids: TrackingIds;
   shareUrl: string;
+  idPrefix?: string;
 };
-type Outcome =
-  "success" | "duplicate" | "limited" | "verification" | "error" | null;
+type Outcome = "limited" | "verification" | "error" | null;
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "id"> & {
   label: string;
+  id: string;
   registration: UseFormRegisterReturn;
   icon: LucideIcon;
   verified: boolean;
@@ -78,9 +80,9 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "id"> & {
   optional?: string;
 };
 
-function FieldError({ field, error }: { field: string; error: string }) {
+function FieldError({ id, error }: { id: string; error: string }) {
   return (
-    <p id={`error-${field}`} className="field-error" role="alert">
+    <p id={id} className="field-error" role="alert">
       {error}
     </p>
   );
@@ -88,6 +90,7 @@ function FieldError({ field, error }: { field: string; error: string }) {
 
 function TextField({
   label,
+  id,
   registration,
   icon: Icon,
   verified,
@@ -98,10 +101,10 @@ function TextField({
   onChange,
   ...props
 }: InputProps) {
-  const { name } = registration;
+  const errorId = `error-${id}`;
   return (
     <div className="form-field">
-      <label className="field-label" htmlFor={name}>
+      <label className="field-label" htmlFor={id}>
         {label}
         {optional ? (
           <small>{optional}</small>
@@ -121,10 +124,10 @@ function TextField({
         <input
           {...props}
           {...registration}
-          id={name}
+          id={id}
           aria-required={!optional}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `error-${name}` : undefined}
+          aria-describedby={error ? errorId : undefined}
           onBlur={(event) => {
             onBlur?.(event);
             void registration.onBlur(event);
@@ -138,7 +141,7 @@ function TextField({
           <Check className="valid-icon" size={16} aria-hidden="true" />
         )}
       </div>
-      {error && <FieldError field={name} error={error} />}
+      {error && <FieldError id={errorId} error={error} />}
     </div>
   );
 }
@@ -163,7 +166,12 @@ export function RegistrationForm({
   siteKey,
   ids,
   shareUrl,
+  idPrefix = "",
 }: Props) {
+  const { completion, complete, busy, begin, finish } =
+    useRegistrationExperience();
+  const fieldId = (field: string) => `${idPrefix}${field}`;
+  const errorId = (field: string) => `error-${fieldId(field)}`;
   const {
     register,
     control,
@@ -197,15 +205,16 @@ export function RegistrationForm({
     [locale, copy.other],
   );
   const countries = useMemo(() => countryOptions(locale), [locale]);
-  const [outcome, setOutcome] = useState<Outcome>(null);
-  const [busy, setBusy] = useState(false);
+  const [activeError, setActiveError] = useState<Outcome>(null);
+  const announceResult = useRef(false);
   const [copyStatus, setCopyStatus] = useState("");
   const request = useRef("");
-  const pending = useRef(false);
   const challenge = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const focusResult = useCallback((element: HTMLHeadingElement | null) => {
-    if (!element) return;
+    if (!element || !announceResult.current) return;
+    const panel = element.closest("dialog");
+    if (panel instanceof HTMLDialogElement && !panel.open) return;
     element.focus({ preventScroll: true });
     element.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, []);
@@ -244,17 +253,15 @@ export function RegistrationForm({
   };
 
   const submitValues = async (values: RawValues) => {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setOutcome(null);
+    if (!begin()) return;
+    setActiveError(null);
     let token = "";
     try {
       if (siteKey && challenge.current) {
         try {
           token = await verifyBrowser(challenge.current, siteKey);
         } catch {
-          setOutcome("verification");
+          setActiveError("verification");
           return;
         }
       }
@@ -276,32 +283,31 @@ export function RegistrationForm({
         if (result.fields[0]) setFocus(result.fields[0]);
         return;
       }
-      setOutcome(result.status);
+      if (result.status === "success" || result.status === "duplicate") {
+        announceResult.current = true;
+        complete(result.status);
+      } else {
+        setActiveError(result.status);
+      }
       if (result.status === "success" && result.isNew && values.analytics) {
         sendBrowserConversion(ids, result.eventId);
       }
     } catch {
-      setOutcome("error");
+      setActiveError("error");
     } finally {
-      pending.current = false;
-      setBusy(false);
+      finish();
     }
   };
 
-  const done = outcome === "success" || outcome === "duplicate";
   const privacyPath = `/${locale}/privacy`;
   const safeShareUrl = shareUrl.includes("localhost") ? `/${locale}` : shareUrl;
   const shareLink = encodeURIComponent(shareUrl);
-  const activeErrors =
-    outcome === "limited" || outcome === "verification" || outcome === "error"
-      ? outcome
-      : null;
   const analyticsEnabled = Boolean(ids.meta || ids.ga);
 
   return (
     <LazyMotion features={domAnimation} strict>
       <AnimatePresence initial={false} mode="wait">
-        {done ? (
+        {completion ? (
           <m.div
             className="form-success"
             key="done"
@@ -311,7 +317,7 @@ export function RegistrationForm({
             role="status"
           >
             <div className="success-mark">
-              {outcome === "success" &&
+              {completion === "success" &&
                 !reduced &&
                 Array.from({ length: 7 }, (_, index) => (
                   <m.i
@@ -347,16 +353,16 @@ export function RegistrationForm({
               </svg>
             </div>
             <h3 ref={focusResult} tabIndex={-1}>
-              {copy.messages[outcome]}
+              {copy.messages[completion]}
             </h3>
             <p>
               {
                 copy.messages[
-                  outcome === "success" ? "successBody" : "duplicateBody"
+                  completion === "success" ? "successBody" : "duplicateBody"
                 ]
               }
             </p>
-            {outcome === "success" && (
+            {completion === "success" && (
               <div className="share">
                 <strong>{copy.messages.share}</strong>
                 <div className="share-buttons">
@@ -407,9 +413,9 @@ export function RegistrationForm({
             className="form-body"
             key="form"
             onSubmit={(event) =>
-              void handleSubmit(submitValues, () => setOutcome(null))(
+              void handleSubmit(submitValues, () => setActiveError(null))(
                 event,
-              ).catch(() => setOutcome("error"))
+              ).catch(() => setActiveError("error"))
             }
             noValidate
             aria-busy={busy}
@@ -420,10 +426,11 @@ export function RegistrationForm({
               if (siteKey) void loadTurnstile().catch(() => {});
             }}
           >
-            <p className="form-intro">{copy.intro}</p>
+            {!idPrefix && <p className="form-intro">{copy.intro}</p>}
             <div className="form-fields">
               <TextField
                 label={copy.labels.name}
+                id={fieldId("name")}
                 registration={register("name")}
                 icon={UserRound}
                 verified={valid("name")}
@@ -434,6 +441,7 @@ export function RegistrationForm({
               />
               <TextField
                 label={copy.labels.mobile}
+                id={fieldId("mobile")}
                 registration={register("mobile")}
                 icon={Phone}
                 verified={valid("mobile")}
@@ -454,6 +462,7 @@ export function RegistrationForm({
               />
               <TextField
                 label={copy.labels.email}
+                id={fieldId("email")}
                 registration={register("email")}
                 icon={Mail}
                 verified={valid("email") && Boolean(email)}
@@ -467,7 +476,7 @@ export function RegistrationForm({
               />
               <div className="location-fields">
                 <div className="form-field">
-                  <label className="field-label" id="city-label" htmlFor="city">
+                  <label className="field-label" htmlFor={fieldId("city")}>
                     {copy.labels.city}
                     <span aria-hidden="true"> *</span>
                   </label>
@@ -476,7 +485,7 @@ export function RegistrationForm({
                     name="city"
                     render={({ field }) => (
                       <Combobox
-                        id="city"
+                        id={fieldId("city")}
                         icon={MapPin}
                         options={cities}
                         placeholder={copy.placeholders.city}
@@ -485,7 +494,7 @@ export function RegistrationForm({
                         value={field.value}
                         invalid={Boolean(errorFor("city"))}
                         valid={valid("city")}
-                        errorId={errorFor("city") ? "error-city" : undefined}
+                        errorId={errorFor("city") ? errorId("city") : undefined}
                         onChange={(value) => {
                           field.onChange(value);
                           if (value !== "other") {
@@ -498,15 +507,14 @@ export function RegistrationForm({
                     )}
                   />
                   {errorFor("city") && (
-                    <FieldError field="city" error={errorFor("city")!} />
+                    <FieldError
+                      id={errorId("city")}
+                      error={errorFor("city")!}
+                    />
                   )}
                 </div>
                 <div className="form-field">
-                  <label
-                    className="field-label"
-                    id="country-label"
-                    htmlFor="country"
-                  >
+                  <label className="field-label" htmlFor={fieldId("country")}>
                     {copy.labels.country}
                     <span aria-hidden="true"> *</span>
                   </label>
@@ -515,7 +523,7 @@ export function RegistrationForm({
                     name="country"
                     render={({ field }) => (
                       <Combobox
-                        id="country"
+                        id={fieldId("country")}
                         icon={Globe2}
                         options={countries}
                         placeholder={copy.placeholders.country}
@@ -525,7 +533,7 @@ export function RegistrationForm({
                         invalid={Boolean(errorFor("country"))}
                         valid={valid("country")}
                         errorId={
-                          errorFor("country") ? "error-country" : undefined
+                          errorFor("country") ? errorId("country") : undefined
                         }
                         onChange={field.onChange}
                         onBlur={field.onBlur}
@@ -533,13 +541,17 @@ export function RegistrationForm({
                     )}
                   />
                   {errorFor("country") && (
-                    <FieldError field="country" error={errorFor("country")!} />
+                    <FieldError
+                      id={errorId("country")}
+                      error={errorFor("country")!}
+                    />
                   )}
                 </div>
               </div>
               {city === "other" && (
                 <TextField
                   label={copy.labels.cityOther}
+                  id={fieldId("cityOther")}
                   registration={register("cityOther")}
                   icon={MapPin}
                   verified={valid("cityOther")}
@@ -554,7 +566,7 @@ export function RegistrationForm({
                   key={field}
                   className="pill-field"
                   aria-describedby={
-                    errorFor(field) ? `error-${field}` : undefined
+                    errorFor(field) ? errorId(field) : undefined
                   }
                 >
                   <legend className="field-label">
@@ -578,7 +590,7 @@ export function RegistrationForm({
                     ))}
                   </div>
                   {errorFor(field) && (
-                    <FieldError field={field} error={errorFor(field)!} />
+                    <FieldError id={errorId(field)} error={errorFor(field)!} />
                   )}
                 </fieldset>
               ))}
@@ -591,7 +603,7 @@ export function RegistrationForm({
                   required
                   aria-invalid={Boolean(errorFor("consent"))}
                   aria-describedby={
-                    errorFor("consent") ? "error-consent" : undefined
+                    errorFor("consent") ? errorId("consent") : undefined
                   }
                 />
                 <span>
@@ -604,7 +616,10 @@ export function RegistrationForm({
                 </span>
               </label>
               {errorFor("consent") && (
-                <FieldError field="consent" error={errorFor("consent")!} />
+                <FieldError
+                  id={errorId("consent")}
+                  error={errorFor("consent")!}
+                />
               )}
               {analyticsEnabled && (
                 <label className="check-line">
@@ -624,9 +639,9 @@ export function RegistrationForm({
               className="turnstile-slot"
               aria-label={copy.verification}
             />
-            {activeErrors && (
+            {activeError && (
               <div role="alert" className="error-banner">
-                {copy.messages[activeErrors]}
+                {copy.messages[activeError]}
               </div>
             )}
             <Button
@@ -666,7 +681,7 @@ export function RegistrationForm({
                 ) : (
                   <>
                     <span>
-                      {activeErrors ? copy.messages.retry : copy.submit}
+                      {activeError ? copy.messages.retry : copy.submit}
                       <small lang={locale === "en" ? "bn" : "en"}>
                         {copy.submitSecond}
                       </small>

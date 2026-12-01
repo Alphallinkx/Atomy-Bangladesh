@@ -4,7 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/sections/header";
 import { Footer } from "@/components/sections/footer";
-import { localeUrl, site } from "@/config/site";
+import { pageMetadata } from "@/lib/page-metadata";
+import { site } from "@/config/site";
 import { locales } from "@/i18n/routing";
 
 export async function generateMetadata({
@@ -12,17 +13,7 @@ export async function generateMetadata({
 }: PageProps<"/[locale]/privacy">) {
   const { locale } = await params;
   if (!hasLocale(locales, locale)) notFound();
-  const t = await getTranslations({ locale, namespace: "privacy" });
-  return {
-    title: t("title"),
-    alternates: {
-      canonical: localeUrl(locale, "/privacy"),
-      languages: {
-        en: localeUrl("en", "/privacy"),
-        bn: localeUrl("bn", "/privacy"),
-      },
-    },
-  };
+  return pageMetadata(locale, "privacy");
 }
 
 export default async function Privacy({

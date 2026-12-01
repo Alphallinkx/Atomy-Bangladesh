@@ -1,6 +1,8 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
 import { localeUrl } from "@/config/site";
+import { applyContent } from "./cms-model";
+import { loadCms } from "./cms-store";
 import type { Lead } from "./lead";
 import {
   sendRegistrationEmail,
@@ -77,7 +79,17 @@ export async function processDeliveries(leadId: string | null, limit = 15) {
       let outcome: DeliveryOutcome = {};
       try {
         if (job.channel === "meta") await reportMeta(job.lead);
-        else outcome = await sendRegistrationEmail(job.lead, job.channel);
+        else if (job.channel === "confirmation") {
+          const locale = job.lead.values.language;
+          const overrides = await loadCms(locale)
+            .then((cms) => cms.text)
+            .catch(() => ({}));
+          outcome = await sendRegistrationEmail(
+            job.lead,
+            job.channel,
+            applyContent(locale, overrides).email,
+          );
+        } else outcome = await sendRegistrationEmail(job.lead, job.channel);
       } catch {
         outcome = {
           errorCode: job.channel === "meta" ? "meta_failed" : "email_failed",

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import nodemailer from "nodemailer";
 import { previewLead } from "../lib/email-content";
-import { adminRecipients } from "../lib/email-settings";
+import { adminRecipients, emailSettings } from "../lib/email-settings";
 import { sendRegistrationEmail } from "../lib/registration-email";
 
 test("defaults intake email to the campaign inbox and supports explicit overrides", () => {
@@ -14,6 +15,7 @@ test("defaults intake email to the campaign inbox and supports explicit override
 
 test("sends both registration emails through Resend and reports transient failures", async (t) => {
   const testEnv = {
+    EMAIL_PROVIDER: "resend",
     RESEND_API_KEY: "fake-test-key",
     FROM_EMAIL: "Atomy Bangladesh <updates@example.com>",
     CONTACT_EMAIL: "contact@example.com",
@@ -78,4 +80,63 @@ test("sends both registration emails through Resend and reports transient failur
     retryAfterSeconds: 45,
   });
   assert.equal(requests[2].key, admin.key);
+});
+
+test("uses Namecheap TLS and sends intake data to the configured inbox", async (t) => {
+  const env = {
+    EMAIL_PROVIDER: "namecheap",
+    SMTP_HOST: "",
+    SMTP_PORT: "",
+    SMTP_USER: "updates@example.com",
+    SMTP_PASS: "fixture-password",
+    FROM_EMAIL: "",
+    ADMIN_EMAIL: "",
+  };
+  const original = Object.fromEntries(
+    Object.keys(env).map((key) => [key, process.env[key]]),
+  );
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  const settings = emailSettings();
+  assert.equal(settings?.provider, "namecheap");
+  assert.equal(settings.smtp.port, 465);
+  assert.equal(settings.smtp.secure, true);
+  process.env.SMTP_PORT = "587";
+  let closed = 0;
+  let attempt = 0;
+  t.mock.method(
+    nodemailer,
+    "createTransport",
+    (options: Record<string, unknown>) => {
+      assert.equal(options.host, "mail.privateemail.com");
+      assert.equal(options.port, 587);
+      assert.equal(options.secure, false);
+      assert.equal(options.requireTLS, true);
+      return {
+        close: () => closed++,
+        sendMail: async (message: Record<string, unknown>) => {
+          assert.equal(message.from, `Atomy Bangladesh <${env.SMTP_USER}>`);
+          assert.deepEqual(message.to, ["ahmadmanan404@gmail.com"]);
+          assert.equal(message.replyTo, previewLead.values.email);
+          assert.match(String(message.html), /New pre-launch registration/);
+          if (++attempt === 2) throw { responseCode: 451 };
+          return { accepted: message.to, messageId: message.messageId };
+        },
+      };
+    },
+  );
+
+  assert.deepEqual(await sendRegistrationEmail(previewLead, "admin"), {
+    providerMessageId: `<atomy.admin.${previewLead.id}@example.com>`,
+  });
+  assert.deepEqual(await sendRegistrationEmail(previewLead, "admin"), {
+    errorCode: "smtp_451",
+  });
+  assert.equal(closed, 2);
 });

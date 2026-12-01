@@ -1,8 +1,9 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import localFont from "next/font/local";
 import { buttonVariants } from "@/components/ui/button";
 import { campaignSocials } from "@/config/campaign-media";
+import { getPublicImages } from "@/lib/cms-store";
 import { Logo } from "@/components/ui/logo";
 import type { Locale } from "@/i18n/routing";
 
@@ -13,6 +14,7 @@ const script = localFont({
   preload: false,
   variable: "--font-footer-script",
 });
+const supportEmail = "support@atomydiamonds.com";
 
 const socialLinks = [
   {
@@ -91,6 +93,7 @@ export async function Footer({
   wave?: boolean;
 }) {
   const t = await getTranslations("footer");
+  const { logo, footerLogo } = await getPublicImages();
   return (
     <footer className={wave ? "site-footer site-footer-wave" : "site-footer"}>
       {wave && (
@@ -124,7 +127,7 @@ export async function Footer({
       <div className="wrap footer-inner">
         <div className="footer-main">
           <a href={`/${locale}`} className="footer-brand" data-reveal>
-            <Logo />
+            <Logo image={footerLogo ?? logo} />
             <span>{t("motto")}</span>
           </a>
           <p className={`coming ${script.variable}`} data-reveal>
@@ -139,7 +142,16 @@ export async function Footer({
           </p>
         </div>
         <div className="footer-bottom" data-reveal>
-          <p>{t("disclaimer")}</p>
+          <div className="footer-details">
+            <p>{t("disclaimer")}</p>
+            <a className="footer-support" href={`mailto:${supportEmail}`}>
+              <Mail size={15} aria-hidden="true" />
+              {supportEmail}
+            </a>
+            <p>
+              {t("developedBy")} <a href="https://alphalinkx.com">Alphalinkx</a>
+            </p>
+          </div>
           <div className="footer-links">
             <a href={`/${locale}/privacy`}>{t("privacy")}</a>
             {socialLinks.map(({ name, icon, href }) => (

@@ -1,6 +1,7 @@
 import { ArrowUpRight, Globe2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
+import { getPublicImages } from "@/lib/cms-store";
 import { Logo } from "@/components/ui/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { LocaleSwitch } from "./locale-switch";
@@ -13,6 +14,7 @@ export async function Header({
   privacy?: boolean;
 }) {
   const t = await getTranslations("nav");
+  const { logo } = await getPublicImages();
   const register = privacy ? `/${locale}#register` : "#register";
   return (
     <>
@@ -25,7 +27,7 @@ export async function Header({
       >
         <div className="wrap header-inner">
           <a className="brand-link" href={`/${locale}`}>
-            <Logo />
+            <Logo image={logo} />
             <span className="brand-tagline">{t("tagline")}</span>
           </a>
           <nav

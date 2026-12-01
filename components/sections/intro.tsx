@@ -1,3 +1,4 @@
+import { getPublicImages } from "@/lib/cms-store";
 import { Logo } from "@/components/ui/logo";
 
 const reveal = `
@@ -6,12 +7,13 @@ const reveal = `
   }
 `;
 
-export function Intro() {
+export async function Intro() {
+  const { logo } = await getPublicImages();
   return (
     <>
       <div className="intro-curtain" aria-hidden="true">
         <div className="intro-lockup">
-          <Logo />
+          <Logo image={logo} />
         </div>
       </div>
       <script dangerouslySetInnerHTML={{ __html: reveal }} />

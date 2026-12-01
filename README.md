@@ -1,6 +1,6 @@
 # Atomy Bangladesh pre-launch
 
-A bilingual Next.js campaign site with an interest form, Neon Postgres storage, Resend email, and optional conversion tracking.
+A bilingual Next.js campaign site with an interest form, Neon Postgres storage, a bilingual content manager, Namecheap Private Email, and optional conversion tracking.
 
 ## Local setup
 
@@ -14,42 +14,58 @@ npm run dev
 
 Open [English](http://localhost:3000/en) or [বাংলা](http://localhost:3000/bn). The root URL remembers the selected language. With `DEV_PREVIEW=1`, the form accepts valid test submissions and checks duplicates in process memory. Restarting the development server clears those registrations. Production builds always use the configured services.
 
+### Run the admin panel locally
+
+Set `ADMIN_ENABLED=true` and a strong `ADMIN_PASSWORD` in `.env.local`, then run `npm run dev:local` and open [the local admin panel](http://localhost:3000/admin). Sign in as `admin`. The launcher applies the schema to a local Postgres database in `.local-data/postgres`. Edits, uploaded images, and test registrations persist across restarts. The launcher binds to loopback and skips email and conversion delivery. Use the regular production configuration below to connect Neon and Namecheap.
+
 ## Where intake emails appear
 
 - In local preview mode, the form accepts test submissions in memory. Open the [admin email preview](http://localhost:3001/preview/admin-registration) after running `npm run email:dev` to view an example with sample data.
-- With live services configured, each new registration is emailed to `ahmadmanan404@gmail.com` by default. Set `ADMIN_EMAIL` to override the recipient list. Check Resend’s email activity for send status. If a visitor supplied an email address, they also receive a confirmation in their selected language.
+- With live services configured, each new registration is emailed to `ahmadmanan404@gmail.com` by default. Set `ADMIN_EMAIL` to override the recipient list. Open **Leads → View** in `/admin` to see the saved submission and its delivery status. If a visitor supplied an email address, they also receive a confirmation in their selected language.
 - To test live delivery locally, configure the services below and set `DEV_PREVIEW=0`.
 
 ## Production configuration
 
-| Variables                                                                        | Setup                                                                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SITE_URL`, `CONTACT_EMAIL`                                                      | Set the HTTPS campaign origin and a monitored campaign email address. The origin supplies canonical URLs and the default Turnstile hostname.                                                                                                  |
-| `DATABASE_URL`                                                                   | Create a Neon Postgres database and apply [database/schema.sql](database/schema.sql) in the Neon SQL Editor or with `psql "$DATABASE_URL" -f database/schema.sql`. A lead and its delivery jobs are inserted in one atomic statement.         |
-| `RESEND_API_KEY`, `FROM_EMAIL`, `ADMIN_EMAIL`                                    | Use a sending key and a From address on a verified domain. Use the default Gmail recipient or set a comma-separated `ADMIN_EMAIL` override.                                                                                                   |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES`  | Create an Invisible Turnstile widget, authorize each deployment hostname and configure the matching keys. Set any additional permitted hostname in the comma-separated allowlist, including the primary hostname when overriding the default. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`          | Use the Upstash Redis REST credentials and a long random salt. The registration action allows five requests per network identifier in a rolling ten-minute window.                                                                            |
-| `CRON_SECRET`                                                                    | Set a random secret so scheduled Vercel requests can authenticate to the pending delivery worker.                                                                                                                                             |
-| `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, `META_TEST_EVENT_CODE` | Set the matching Meta Pixel ID and Conversions API token. The Graph API version can be changed independently. Use a test event code in staging and clear it for production.                                                                   |
-| `GA4_ID`                                                                         | Set the GA4 measurement ID for the optional browser conversion.                                                                                                                                                                               |
-| `LAUNCH_DATE`                                                                    | Optional ISO 8601 timestamp with an explicit offset, such as `2027-01-15T10:00:00+06:00`. A blank value hides the countdown and uses the pending-date FAQ answer.                                                                             |
-| `ADMIN_ENABLED`, `ADMIN_PASSWORD`                                                | Set `ADMIN_ENABLED=true` and a unique strong password to expose `/admin` over HTTPS. Sign in with username `admin` and the configured password to filter and export leads.                                                                    |
+| Variables                                                                                         | Setup                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_URL`, `CONTACT_EMAIL`                                                                       | Set the HTTPS campaign origin and a monitored campaign email address. The origin supplies canonical URLs and the default Turnstile hostname.                                                                                                  |
+| `WHATSAPP_CONTACT`                                                                                | Set the international support number or paste the WhatsApp Business `https://wa.me/message/…` link to open a direct chat from the floating button.                                                                                            |
+| `DATABASE_URL`                                                                                    | Create a Neon Postgres database and apply [database/schema.sql](database/schema.sql) in the Neon SQL Editor or with `psql "$DATABASE_URL" -f database/schema.sql`. A lead and its delivery jobs are inserted in one atomic statement.         |
+| `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL`, `ADMIN_EMAIL` | Configure Namecheap Private Email as shown below.                                                                                                                                                                                             |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES`                   | Create an Invisible Turnstile widget, authorize each deployment hostname and configure the matching keys. Set any additional permitted hostname in the comma-separated allowlist, including the primary hostname when overriding the default. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`                           | Use the Upstash Redis REST credentials and a long random salt. The registration action allows five requests per network identifier in a rolling ten-minute window.                                                                            |
+| `CRON_SECRET`                                                                                     | Set a random secret so scheduled Vercel requests can authenticate to the pending delivery worker.                                                                                                                                             |
+| `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, `META_TEST_EVENT_CODE`                  | Set the matching Meta Pixel ID and Conversions API token. The Graph API version can be changed independently. Use a test event code in staging and clear it for production.                                                                   |
+| `GA4_ID`                                                                                          | Set the GA4 measurement ID for the optional browser conversion.                                                                                                                                                                               |
+| `LAUNCH_DATE`                                                                                     | Optional ISO 8601 timestamp with an explicit offset, such as `2027-01-15T10:00:00+06:00`. A blank value hides the countdown and uses the pending-date FAQ answer.                                                                             |
+| `ADMIN_ENABLED`, `ADMIN_PASSWORD`                                                                 | Set `ADMIN_ENABLED=true` and a unique strong password to expose `/admin` over HTTPS. Sign in with username `admin` and the configured password to manage content, SEO, media, and leads.                                                      |
 
-### Resend domain verification
+### Namecheap Private Email
 
-1. Add a domain or subdomain you control in Resend and publish the DNS records it provides for SPF and DKIM.
-2. Wait for Resend to show the domain as verified, then generate a sending API key for that domain.
-3. Set `FROM_EMAIL` to an address such as `Atomy Bangladesh <updates@launch.example.com>`. Set `CONTACT_EMAIL` to an inbox the campaign team monitors.
-4. Submit a staging lead and check the Gmail inbox, the optional confirmation, and reply addresses. Resend uses the verified domain for `FROM_EMAIL`. Your Gmail address is the recipient. [Resend domain setup](https://resend.com/docs/dashboard/domains/introduction)
+1. Enable third-party client access for the sending mailbox and create an application password in Namecheap Private Email.
+2. Set `EMAIL_PROVIDER=namecheap`, `SMTP_HOST=mail.privateemail.com`, `SMTP_PORT=465`, `SMTP_USER` to the full mailbox address, and `SMTP_PASS` to its application password. Port `587` also works with required STARTTLS. [Namecheap Private Email settings](https://www.namecheap.com/support/knowledgebase/article.aspx/1179/2175/general-private-email-configuration-for-mail-clients-and-mobile-devices/)
+3. Set `ADMIN_EMAIL=ahmadmanan404@gmail.com`. Leave `FROM_EMAIL` blank to send from the authenticated mailbox, or use the same mailbox with a display name. Set `CONTACT_EMAIL` to the address that should receive replies to visitor confirmations.
+4. Submit a staging registration to confirm that the lead appears in admin, the notification arrives in Gmail, and an optional confirmation arrives in the visitor inbox.
+
+Existing Resend installations can set `EMAIL_PROVIDER=resend` with `RESEND_API_KEY` and a verified `FROM_EMAIL`.
+
+### Admin panel
+
+Apply the current [database schema](database/schema.sql) to the existing Neon database, then set `ADMIN_ENABLED=true` and `ADMIN_PASSWORD` in the target environment. Sign in at `/admin` with username `admin`. Leave `DEV_PREVIEW=0` when testing real lead storage.
+
+- **Content** edits English and Bangla copy independently, including landing page sections, FAQ, form labels, privacy copy, and confirmation emails. A blank override restores the bundled text. In **Site images**, select reusable images for the logo, hero, cards, globe, and favicon.
+- **SEO Center** edits metadata for the home and privacy pages in each language, including canonical URLs, robots directives, social previews, and custom named tags.
+- **Media** uploads JPG, PNG, WebP, AVIF, or GIF files up to 3 MB, stores them as WebP, and lets you edit their names and alternative text. Animated images use the first frame. An image can be selected for multiple slots and must be unassigned before deletion.
+- **Leads** lists submissions with search, CSV export, and a **View** action that shows submission details and delivery status.
 
 ### Vercel deployment
 
 1. Import this project as a Next.js app and add the environment variables to the intended Preview and Production environments. Use separate data stores and recipients for staging when possible.
-2. Point the campaign domain to Vercel, set `SITE_URL`, and add the hostname to Turnstile. Redeploy after changing build-time variables, including public keys and localized page configuration.
-3. Replace the illustrative assets in `public/images` with the approved campaign imagery, retaining the existing names or updating the imports. Replace the typographic logo and favicon with approved brand assets. Set `CONTACT_EMAIL` and verify the campaign privacy copy.
+2. Point the campaign domain to Vercel, set `SITE_URL`, and add the hostname to Turnstile. Redeploy after changing environment variables. Content, SEO, and media edits take effect when saved.
+3. Upload approved campaign imagery through **Media** and assign it under **Content → Site images**. Set `CONTACT_EMAIL` and verify the campaign privacy copy.
 4. Deploy and run the checklist below. The included Vercel cron is daily for compatibility with Hobby deployments. For a production plan supporting higher frequency, use `*/5 * * * *` to shorten recovery time for failed delivery jobs. [Vercel cron jobs](https://vercel.com/docs/schedules/cron-jobs)
 
-The server schedules delivery immediately after a successful database write. The scheduled worker spaces out pending sends and respects provider retry delays. Apply the current database schema before deploying this update, including to existing databases. Accepted sends are recorded in `lead_deliveries.provider_message_id` for lookup in Resend. In the admin table, **Sent** means Resend accepted the message. Inbox delivery and bounces are visible in Resend. Review pending admin jobs when troubleshooting a provider outage. Resend's idempotency window is 24 hours, so check provider logs before manually replaying an older job whose acceptance is uncertain. [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys)
+The server schedules delivery immediately after a successful database write. Install the current schema before deploying, including on existing databases. The retry worker picks up pending email jobs. In **Leads → View**, **Sent** means the SMTP server or Resend accepted the message. Verify final delivery in the destination inbox and check the sending mailbox for any bounce messages.
 
 Optional tracking requires a separate opt-in. Meta Pixel and Conversions API share the same event ID and event name. GA4 fires `generate_lead` in the browser. Marketing metadata uses an allowlist of UTM keys and `fbclid`. Stored landing and referrer URLs exclude query strings and fragments. [Meta deduplication](https://developers.facebook.com/documentation/ads-commerce/conversions-api/deduplicate-pixel-and-server-events) · [GA4 recommended events](https://developers.google.com/analytics/devguides/collection/ga4/reference/events#generate_lead)
 

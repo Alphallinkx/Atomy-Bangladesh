@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Flag } from "@/components/ui/flag";
 import { buttonVariants } from "@/components/ui/button";
 import { launchTime } from "@/config/site";
+import { getPublicImages, mediaUrl } from "@/lib/cms-store";
 import memorial from "@/public/images/memorial.webp";
 import { AboutVideo } from "./about-video";
 import { Countdown } from "./countdown";
@@ -12,18 +13,20 @@ import type { Locale } from "@/i18n/routing";
 export async function Hero({ locale }: { locale: Locale }) {
   const t = await getTranslations("hero");
   const launch = launchTime();
+  const { hero } = await getPublicImages();
   return (
     <section className="hero" aria-labelledby="hero-heading" data-enter>
       <figure className="hero-figure" data-hero-photo>
         <div className="hero-photo">
           <div className="hero-photo-inner" data-parallax>
             <Image
-              src={memorial}
-              alt={t("imageAlt")}
+              src={hero ? mediaUrl(hero.id) : memorial}
+              alt={hero?.alt || t("imageAlt")}
               fill
               fetchPriority="high"
               loading="eager"
-              placeholder="blur"
+              placeholder={hero ? "empty" : "blur"}
+              unoptimized={!!hero}
               sizes="(max-width: 760px) 100vw, 76vw"
             />
           </div>
