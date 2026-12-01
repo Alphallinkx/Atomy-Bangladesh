@@ -45,7 +45,7 @@ export function panel(
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(tabs[tab])} | Atomy Bangladesh</title><style>
   :root{color-scheme:light;font:15px system-ui,sans-serif;color:#132e4b;background:#edf4fa}
   *{box-sizing:border-box}body{margin:0}a{color:#0b5796}button,input,select,textarea{font:inherit}
-  .shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}.side{padding:30px 18px;background:#092b4d;color:#eef9ff}
+  .shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100dvh}.side{padding:30px 18px;background:#092b4d;color:#eef9ff}
   .identity{margin:0 0 34px 8px;font-size:1.25rem;font-weight:750;line-height:1.3}.identity small{display:block;color:#9fc6e8;font-size:.75rem;font-weight:550;margin-top:6px}
   .side nav{display:grid;gap:6px}.side a{display:block;border-radius:9px;padding:12px;color:#d9edff;text-decoration:none;font-weight:650}.side a[aria-current=page],.side a:hover{background:#1b4b76;color:white}
   main{width:100%;max-width:1350px;padding:clamp(20px,4vw,60px);min-width:0}.top{display:flex;align-items:start;justify-content:space-between;gap:18px;margin-bottom:25px}.top h1{margin:0;font-size:clamp(1.7rem,3vw,2.5rem);letter-spacing:-.04em}.top p{margin:8px 0 0;color:#526b81}

@@ -1472,6 +1472,14 @@ html[lang="bn"] .coming {
   :root {
     --header: 66px;
   }
+  .locale-switch a {
+    position: relative;
+  }
+  .locale-switch a::after {
+    position: absolute;
+    inset: -3px 0;
+    content: "";
+  }
   .header-inner,
   .brand-link {
     gap: 0.45rem;
