@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { campaignSocials } from "@/config/campaign-media";
+import { site } from "@/config/site";
 import type { Locale } from "@/i18n/routing";
 import { getPublicImages } from "@/lib/server/cms-store";
 
@@ -150,7 +151,8 @@ export async function Footer({
               {supportEmail}
             </a>
             <p>
-              {t("developedBy")} <a href="https://alphalinkx.com">Alphalinkx</a>
+              © {new Date().getFullYear()} {site.name}. {t("developedBy")}{" "}
+              <a href="https://alphalinkx.com">Alphalinkx</a>
             </p>
           </div>
           <div className="footer-links">
