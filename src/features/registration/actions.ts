@@ -83,16 +83,15 @@ export async function submitRegistration(
     if (values.analytics && metaEnabled()) channels.push("meta");
 
     const result = await saveLead(lead, channels);
-    if (result === "duplicate") return { status: "duplicate" };
-
     after(async () => {
+      if (result === "duplicate") return;
       try {
         await processDeliveries(eventId, 3);
       } catch {
         console.error("Atomy delivery worker could not claim or update jobs");
       }
     });
-    return { status: "success", eventId, isNew: result === "inserted" };
+    return { status: "success" };
   } catch {
     console.error("Atomy registration service failed");
     return { status: "error" };

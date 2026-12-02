@@ -5,7 +5,10 @@ import test from "node:test";
 
 import { submissionSchema } from "@/features/registration/registration-schema";
 import { authorizeAdmin } from "@/lib/server/admin-auth";
-import { validateRuntimeEnvironment } from "@/lib/server/env";
+import {
+  metaTestEventCode,
+  validateRuntimeEnvironment,
+} from "@/lib/server/env";
 import { requestIp, scopedLimit } from "@/lib/server/services";
 
 import { fakeInput } from "./test-data";
@@ -75,6 +78,23 @@ test("registration fails closed when Redis is missing", async (t) => {
   await assert.rejects(scopedLimit("registration", ""), /not configured/);
 });
 
+test("Meta test event codes are accepted only on Vercel preview deployments", () => {
+  const env = {
+    NODE_ENV: "production" as const,
+    META_TEST_EVENT_CODE: "fixture",
+  };
+  assert.throws(() => validateRuntimeEnvironment(env), /META_TEST_EVENT_CODE/);
+  assert.equal(metaTestEventCode(env), undefined);
+  assert.equal(
+    metaTestEventCode({ ...env, VERCEL: "1", VERCEL_ENV: "production" }),
+    undefined,
+  );
+  assert.equal(
+    metaTestEventCode({ ...env, VERCEL: "1", VERCEL_ENV: "preview" }),
+    "fixture",
+  );
+});
+
 test("admin verifies Argon2id Basic credentials without a plaintext setting", async (t) => {
   const password = randomBytes(24).toString("base64url");
   const derived = spawnSync(
@@ -93,17 +113,46 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "fixture",
     RATE_LIMIT_SALT: "fixture",
+    TRUSTED_PROXY_HEADER: "x-real-ip",
+    VERCEL: undefined,
   });
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json([{ result: [119, 120] }]),
+  let failures = 0;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, options: RequestInit) => {
+      const commands = JSON.parse(String(options.body)) as string[][];
+      return Response.json(
+        commands.map(([command, ...args]) => {
+          if (command === "get") return { result: failures || null };
+          if (command === "eval") {
+            assert.equal(args.at(-1), 600);
+            return { result: ++failures };
+          }
+          assert.equal(command, "evalsha");
+          return { result: [119, 120] };
+        }),
+      );
+    },
   );
-  const request = (user: string, secret: string) =>
+  const request = (user: string, secret: string, ip = "192.0.2.1") =>
     new Request("http://localhost/atomyadmin", {
       headers: {
         Authorization: `Basic ${Buffer.from(`${user}:${secret}`).toString("base64")}`,
+        "x-real-ip": ip,
       },
     });
   assert.equal(await authorizeAdmin(request("admin", password)), 200);
   assert.equal(await authorizeAdmin(request("unexpected", password)), 401);
   assert.equal(await authorizeAdmin(request("admin", "incorrect")), 401);
+  for (let i = 3; i <= 10; i++) {
+    assert.equal(
+      await authorizeAdmin(request("admin", "incorrect", `192.0.2.${i}`)),
+      i === 10 ? 429 : 401,
+    );
+  }
+  assert.equal(await authorizeAdmin(request("admin", password)), 429);
+  assert.equal(failures, 10);
+  failures = 0;
+  assert.equal(await authorizeAdmin(request("admin", password)), 200);
 });

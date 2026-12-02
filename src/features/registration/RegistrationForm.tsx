@@ -42,10 +42,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { countryOptions, districtOptions } from "@/config/locations";
 import type en from "@/content/messages/en.json";
 import { submitRegistration } from "@/features/registration/actions";
-import {
-  campaignData,
-  type TrackingIds,
-} from "@/features/registration/browser-tracking";
+import { campaignData } from "@/features/registration/browser-tracking";
 import { Combobox } from "@/features/registration/Combobox";
 import {
   asciiDigits,
@@ -67,7 +64,7 @@ type Props = {
   copy: Copy;
   otherErrors: Copy["errors"];
   siteKey: string;
-  ids: TrackingIds;
+  analyticsEnabled: boolean;
   shareUrl: string;
   idPrefix?: string;
 };
@@ -167,7 +164,7 @@ export function RegistrationForm({
   copy,
   otherErrors,
   siteKey,
-  ids,
+  analyticsEnabled,
   shareUrl,
   idPrefix = "",
 }: Props) {
@@ -286,18 +283,11 @@ export function RegistrationForm({
         if (result.fields[0]) setFocus(result.fields[0]);
         return;
       }
-      if (result.status === "success" || result.status === "duplicate") {
+      if (result.status === "success") {
         announceResult.current = true;
-        complete(result.status);
+        complete();
       } else {
         setActiveError(result.status);
-      }
-      if (result.status === "success" && result.isNew && values.analytics) {
-        void import("@/features/registration/track-conversion")
-          .then(({ sendBrowserConversion }) =>
-            sendBrowserConversion(ids, result.eventId),
-          )
-          .catch(() => {});
       }
     } catch {
       setActiveError("error");
@@ -309,7 +299,6 @@ export function RegistrationForm({
   const privacyPath = `/${locale}/privacy`;
   const safeShareUrl = shareUrl.includes("localhost") ? `/${locale}` : shareUrl;
   const shareLink = encodeURIComponent(shareUrl);
-  const analyticsEnabled = Boolean(ids.meta || ids.ga);
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -324,8 +313,7 @@ export function RegistrationForm({
             role="status"
           >
             <div className="success-mark">
-              {completion === "success" &&
-                !reduced &&
+              {!reduced &&
                 Array.from({ length: 7 }, (_, index) => (
                   <m.i
                     key={index}
@@ -360,60 +348,52 @@ export function RegistrationForm({
               </svg>
             </div>
             <h3 ref={focusResult} tabIndex={-1}>
-              {copy.messages[completion]}
+              {copy.messages.success}
             </h3>
-            <p>
-              {
-                copy.messages[
-                  completion === "success" ? "successBody" : "duplicateBody"
-                ]
-              }
-            </p>
-            {completion === "success" && (
-              <div className="share">
-                <strong>{copy.messages.share}</strong>
-                <div className="share-buttons">
-                  <a
-                    className={buttonVariants({ variant: "light" })}
-                    href={`https://wa.me/?text=${shareLink}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <MessageCircle size={16} aria-hidden="true" />
-                    WhatsApp
-                  </a>
-                  <a
-                    className={buttonVariants({ variant: "light" })}
-                    href={`https://www.facebook.com/sharer/sharer.php?u=${shareLink}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Facebook
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                  <Button
-                    type="button"
-                    variant="light"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(
-                          new URL(safeShareUrl, location.origin).toString(),
-                        );
-                        setCopyStatus(copy.messages.copied);
-                      } catch {
-                        setCopyStatus(copy.messages.copyError);
-                      }
-                    }}
-                  >
-                    <Link2 size={15} aria-hidden="true" />
-                    {copy.messages.copy}
-                  </Button>
-                </div>
-                <p className="copy-status" aria-live="polite">
-                  {copyStatus}
-                </p>
+            <p>{copy.messages.successBody}</p>
+            <div className="share">
+              <strong>{copy.messages.share}</strong>
+              <div className="share-buttons">
+                <a
+                  className={buttonVariants({ variant: "light" })}
+                  href={`https://wa.me/?text=${shareLink}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  WhatsApp
+                </a>
+                <a
+                  className={buttonVariants({ variant: "light" })}
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${shareLink}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Facebook
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+                <Button
+                  type="button"
+                  variant="light"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        new URL(safeShareUrl, location.origin).toString(),
+                      );
+                      setCopyStatus(copy.messages.copied);
+                    } catch {
+                      setCopyStatus(copy.messages.copyError);
+                    }
+                  }}
+                >
+                  <Link2 size={15} aria-hidden="true" />
+                  {copy.messages.copy}
+                </Button>
               </div>
-            )}
+              <p className="copy-status" aria-live="polite">
+                {copyStatus}
+              </p>
+            </div>
           </m.div>
         ) : (
           <m.form

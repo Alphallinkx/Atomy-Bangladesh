@@ -15,13 +15,12 @@ import {
 import type en from "@/content/messages/en.json";
 import { DeferredRegistration } from "@/features/registration/DeferredRegistration";
 
-type Completion = "success" | "duplicate";
 const visitKey = "atomy-registration-popup";
 const completionKey = "atomy-registration-completion";
 
 const RegistrationContext = createContext<{
-  completion: Completion | null;
-  complete: (result: Completion) => void;
+  completion: boolean;
+  complete: () => void;
   busy: boolean;
   begin: () => boolean;
   finish: () => void;
@@ -59,8 +58,8 @@ export function RegistrationExperience({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef(false);
-  const completed = useRef<Completion | null>(null);
-  const [completion, setCompletion] = useState<Completion | null>(null);
+  const completed = useRef(false);
+  const [completion, setCompletion] = useState(false);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
 
@@ -71,8 +70,8 @@ export function RegistrationExperience({
     const restore = requestAnimationFrame(() => {
       const result = readSession(completionKey);
       if (result !== "success" && result !== "duplicate") return;
-      completed.current = result;
-      setCompletion(result);
+      completed.current = true;
+      setCompletion(true);
     });
     const timer = window.setTimeout(() => {
       const panel = dialog.current;
@@ -96,10 +95,10 @@ export function RegistrationExperience({
     };
   }, []);
 
-  function complete(result: Completion) {
-    completed.current = result;
-    setCompletion(result);
-    writeSession(completionKey, result);
+  function complete() {
+    completed.current = true;
+    setCompletion(true);
+    writeSession(completionKey, "success");
   }
 
   function begin() {
@@ -166,6 +165,7 @@ export function RegistrationExperience({
               <Image
                 className="registration-popup-image"
                 src={heroImage ?? memorial}
+                unoptimized={Boolean(heroImage)}
                 fill
                 sizes="(max-width: 680px) 100vw, 360px"
                 alt=""

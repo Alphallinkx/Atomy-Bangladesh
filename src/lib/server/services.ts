@@ -36,7 +36,7 @@ const policies = { registration: 5, admin: 120, media: 240, cron: 20 } as const;
 type Scope = keyof typeof policies;
 const clients = new Map<Scope, Ratelimit>();
 
-export async function scopedLimit(scope: Scope, ip: string) {
+function rateLimitSettings() {
   const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, RATE_LIMIT_SALT } =
     process.env;
   if (
@@ -46,26 +46,64 @@ export async function scopedLimit(scope: Scope, ip: string) {
   ) {
     throw new Error("Rate limit service is not configured");
   }
+  return {
+    url: UPSTASH_REDIS_REST_URL,
+    token: UPSTASH_REDIS_REST_TOKEN,
+    salt: RATE_LIMIT_SALT,
+  };
+}
+
+export async function scopedLimit(scope: Scope, ip: string) {
+  const { url, token, salt } = rateLimitSettings();
   let limiter = clients.get(scope);
   if (!limiter) {
     limiter = new Ratelimit({
-      redis: new Redis({
-        url: UPSTASH_REDIS_REST_URL,
-        token: UPSTASH_REDIS_REST_TOKEN,
-      }),
+      redis: new Redis({ url, token }),
       limiter: Ratelimit.slidingWindow(policies[scope], "10 m"),
       prefix: `atomy:${scope}`,
       timeout: 2500,
     });
     clients.set(scope, limiter);
   }
-  const id = createHmac("sha256", RATE_LIMIT_SALT)
+  const id = createHmac("sha256", salt)
     .update(ip || "unavailable")
     .digest("hex");
   const result = await limiter.limit(id);
   if (result.reason === "timeout")
     throw new Error("Rate limit service timed out");
   return result.success;
+}
+
+const adminFailureKey = "atomy:admin:login-failures";
+const adminFailureLimit = 10;
+const adminCooldownSeconds = 600;
+
+function adminLoginStore() {
+  const { url, token } = rateLimitSettings();
+  return new Redis({
+    url,
+    token,
+    retry: false,
+    signal: () => AbortSignal.timeout(2500),
+  });
+}
+
+export async function adminLoginLocked() {
+  const failures = await adminLoginStore().get<number>(adminFailureKey);
+  return (failures ?? 0) >= adminFailureLimit;
+}
+
+export async function recordAdminLoginFailure() {
+  const failures = await adminLoginStore().eval<number[], number>(
+    `local failures = redis.call("INCR", KEYS[1])
+     if failures == 1 or failures == tonumber(ARGV[1]) then
+       redis.call("EXPIRE", KEYS[1], ARGV[2])
+     end
+     return failures`,
+    [adminFailureKey],
+    [adminFailureLimit, adminCooldownSeconds],
+  );
+  return failures >= adminFailureLimit;
 }
 
 export const rateAllowed = (ip: string) => scopedLimit("registration", ip);

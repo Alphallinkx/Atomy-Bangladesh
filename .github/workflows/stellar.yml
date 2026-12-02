@@ -1,0 +1,46 @@
+name: Build Namecheap Stellar upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: Public HTTPS origin, without a page path
+        required: true
+        type: string
+      turnstile_site_key:
+        description: Public Turnstile site key
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build and package the app
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ inputs.turnstile_site_key }}
+        run: |
+          node -e 'const site = new URL(process.env.SITE_URL); if (site.protocol !== "https:" || site.username || site.password || site.pathname !== "/" || site.search || site.hash || !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) throw new Error("Supply an HTTPS site origin and the public Turnstile site key.");'
+          npm run package:stellar
+      - name: Collect the app archive and database import
+        run: |
+          mkdir -p "$RUNNER_TEMP/stellar"
+          cp .next/atomy-stellar-linux-x64.tar.gz database/schema-mariadb.sql "$RUNNER_TEMP/stellar/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: namecheap-stellar
+          path: ${{ runner.temp }}/stellar/
+          if-no-files-found: error
+          compression-level: 0
