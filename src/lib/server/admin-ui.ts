@@ -1,5 +1,6 @@
 import "server-only";
 
+import { adminPath } from "@/config/site";
 import {
   contentFields,
   contentGroups,
@@ -39,7 +40,7 @@ export function panel(
   const nav = Object.entries(tabs)
     .map(
       ([key, label]) =>
-        `<a href="/admin?tab=${key}"${tab === key ? ' aria-current="page"' : ""}>${label}</a>`,
+        `<a href="${adminPath}?tab=${key}"${tab === key ? ' aria-current="page"' : ""}>${label}</a>`,
     )
     .join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(tabs[tab])} | Atomy Bangladesh</title><style>
@@ -70,7 +71,7 @@ function languageLinks(tab: "content" | "seo", locale: Locale, group: string) {
   return `<div class="inline" aria-label="Language">${(["en", "bn"] as const)
     .map(
       (lang) =>
-        `<a class="btn${locale === lang ? "" : " secondary"}" href="/admin?tab=${tab}&lang=${lang}&${query}=${encodeURIComponent(group)}"${locale === lang ? ' aria-current="true"' : ""}>${lang === "en" ? "English" : "বাংলা"}</a>`,
+        `<a class="btn${locale === lang ? "" : " secondary"}" href="${adminPath}?tab=${tab}&lang=${lang}&${query}=${encodeURIComponent(group)}"${locale === lang ? ' aria-current="true"' : ""}>${lang === "en" ? "English" : "বাংলা"}</a>`,
     )
     .join("")}</div>`;
 }
@@ -119,12 +120,12 @@ export function contentPanel(
     })
     .join("");
   return `<section class="card"><div class="row">${languageLinks("content", locale, group)}
-    <form class="row" method="get" action="/admin">${hidden("tab", "content")}${hidden("lang", locale)}<label>Section<select name="group">${sections}</select></label><button class="secondary">Open section</button></form></div>
+    <form class="row" method="get" action="${adminPath}">${hidden("tab", "content")}${hidden("lang", locale)}<label>Section<select name="group">${sections}</select></label><button class="secondary">Open section</button></form></div>
     <p class="muted">Empty fields use the built-in copy shown as a placeholder.</p>
-    <form method="post" action="/admin">${hidden("action", "content")}${hidden("lang", locale)}${hidden("group", group)}
+    <form method="post" action="${adminPath}">${hidden("action", "content")}${hidden("lang", locale)}${hidden("group", group)}
       <div class="fields">${fields}</div><button>Save content</button></form></section>
-    <section class="card"><h2>Website images</h2><p class="muted">Select an image from the <a href="/admin?tab=media">media library</a> for any location. Selections apply to both languages.</p>
-    <form method="post" action="/admin">${hidden("action", "images")}${hidden("lang", locale)}${hidden("group", group)}
+    <section class="card"><h2>Website images</h2><p class="muted">Select an image from the <a href="${adminPath}?tab=media">media library</a> for any location. Selections apply to both languages.</p>
+    <form method="post" action="${adminPath}">${hidden("action", "images")}${hidden("lang", locale)}${hidden("group", group)}
       <div class="fields">${Object.entries(imageSlots)
         .map(
           ([key, label]) =>
@@ -141,7 +142,7 @@ export function seoPanel(
 ) {
   const entry = cms.seo[page];
   return `<section class="card"><div class="row">${languageLinks("seo", locale, page)}
-    <form class="row" method="get" action="/admin">${hidden("tab", "seo")}${hidden("lang", locale)}<label>Page<select name="page">${Object.entries(
+    <form class="row" method="get" action="${adminPath}">${hidden("tab", "seo")}${hidden("lang", locale)}<label>Page<select name="page">${Object.entries(
       seoPages,
     )
       .map(
@@ -151,7 +152,7 @@ export function seoPanel(
       .join(
         "",
       )}</select></label><button class="secondary">Open page</button></form></div>
-    <form method="post" action="/admin">${hidden("action", "seo")}${hidden("lang", locale)}${hidden("page", page)}
+    <form method="post" action="${adminPath}">${hidden("action", "seo")}${hidden("lang", locale)}${hidden("page", page)}
     <div class="fields">${Object.entries(seoFields)
       .map(([key, label]) => {
         const value = escape(
@@ -169,7 +170,7 @@ export function seoPanel(
 }
 
 export function mediaPanel(media: MediaItem[]) {
-  return `<section class="card"><h2>Upload an image</h2><form class="row" method="post" action="/admin" enctype="multipart/form-data">
+  return `<section class="card"><h2>Upload an image</h2><form class="row" method="post" action="${adminPath}" enctype="multipart/form-data">
     ${hidden("action", "upload")}<label>Image file<input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" required><small>Up to 3 MB. Uploaded files are converted to WebP.</small></label>
     <label>Alt text<input name="alt" maxlength="500"></label><button>Upload image</button></form></section>
     <section class="card"><h2>Media library</h2><p class="muted">Choose these images in Content or the SEO center.</p><div class="media-grid">${
@@ -178,9 +179,9 @@ export function mediaPanel(media: MediaItem[]) {
           (
             image,
           ) => `<article class="asset">${preview(image)}<small>${image.width} × ${image.height}</small>
-      <form method="post" action="/admin">${hidden("action", "media-edit")}${hidden("id", image.id)}<label>Name<input name="filename" required maxlength="180" value="${escape(image.filename)}"></label>
+      <form method="post" action="${adminPath}">${hidden("action", "media-edit")}${hidden("id", image.id)}<label>Name<input name="filename" required maxlength="180" value="${escape(image.filename)}"></label>
       <label>Alt text<input name="alt" maxlength="500" value="${escape(image.alt)}"></label><button class="secondary">Save image details</button></form>
-      <form method="post" action="/admin" style="margin-top:8px">${hidden("action", "media-delete")}${hidden("id", image.id)}<button class="danger">Delete unused image</button></form></article>`,
+      <form method="post" action="${adminPath}" style="margin-top:8px">${hidden("action", "media-delete")}${hidden("id", image.id)}<button class="danger">Delete unused image</button></form></article>`,
         )
         .join("") || "<p>No images uploaded yet.</p>"
     }</div></section>`;

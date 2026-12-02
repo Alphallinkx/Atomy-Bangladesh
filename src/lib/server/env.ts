@@ -1,8 +1,6 @@
-import "server-only";
-
 import { z } from "zod/mini";
 
-import { emailSettings } from "@/lib/server/email-settings";
+import { emailSettings } from "./email-settings";
 
 const siteOrigin = z.url();
 const id = z.string().check(z.regex(/^\d{1,30}$/));
@@ -42,10 +40,7 @@ export function validateRuntimeEnvironment(env = process.env) {
     )
       issues.add("SITE_URL");
   }
-  const deployed =
-    env.NODE_ENV === "production" &&
-    (env.VERCEL === "1" || env.SITE_URL?.startsWith("https://"));
-  if (deployed) {
+  if (env.NODE_ENV === "production") {
     for (const key of [
       "SITE_URL",
       "DATABASE_URL",
@@ -60,14 +55,14 @@ export function validateRuntimeEnvironment(env = process.env) {
     if (!env.SITE_URL?.startsWith("https://")) issues.add("SITE_URL");
     if ((env.RATE_LIMIT_SALT?.length ?? 0) < 32) issues.add("RATE_LIMIT_SALT");
     if ((env.CRON_SECRET?.length ?? 0) < 32) issues.add("CRON_SECRET");
-    if (!emailSettings()) issues.add("EMAIL_PROVIDER settings");
+    if (!emailSettings(env)) issues.add("EMAIL_PROVIDER settings");
     if (
       env.ADMIN_ENABLED === "true" &&
       !/^[\w-]{22}\.[\w-]{43}$/.test(env.ADMIN_PASSWORD_HASH || "")
     )
       issues.add("ADMIN_PASSWORD_HASH");
-    if (env.ADMIN_ENABLED === "true" && env.ADMIN_PASSWORD)
-      issues.add("ADMIN_PASSWORD (local only)");
+    if (env.ADMIN_PASSWORD)
+      issues.add("ADMIN_PASSWORD (use ADMIN_PASSWORD_HASH)");
     if (env.VERCEL_ENV === "production" && env.META_TEST_EVENT_CODE)
       issues.add("META_TEST_EVENT_CODE (preview only)");
   }

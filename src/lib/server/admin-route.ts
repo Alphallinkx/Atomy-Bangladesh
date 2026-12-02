@@ -1,6 +1,6 @@
 import "server-only";
 
-import { site } from "@/config/site";
+import { adminPath, site } from "@/config/site";
 import {
   contentFields,
   contentGroups,
@@ -250,7 +250,7 @@ export async function GET(request: Request) {
           "leads",
           lead.values.name,
           "Registration details",
-          `<p><a class="btn secondary" href="/admin?tab=leads">Back to leads</a></p>${details}<section class="card"><h2>Delivery</h2><dl>${delivery || "<dd>No delivery jobs</dd>"}</dl></section>`,
+          `<p><a class="btn secondary" href="${adminPath}?tab=leads">Back to leads</a></p>${details}<section class="card"><h2>Delivery</h2><dl>${delivery || "<dd>No delivery jobs</dd>"}</dl></section>`,
         ),
       );
     }
@@ -331,7 +331,7 @@ export async function GET(request: Request) {
           clock.format(new Date(lead.registeredAt)),
           emailed ? "Sent" : "Pending",
         ];
-        return `<tr>${values.map((value) => `<td>${escape(value)}</td>`).join("")}<td><a class="btn secondary" href="/admin?tab=leads&view=${encodeURIComponent(lead.id)}">View</a></td></tr>`;
+        return `<tr>${values.map((value) => `<td>${escape(value)}</td>`).join("")}<td><a class="btn secondary" href="${adminPath}?tab=leads&view=${encodeURIComponent(lead.id)}">View</a></td></tr>`;
       })
       .join("");
     const options = Object.entries(interestLabels)
@@ -349,7 +349,7 @@ export async function GET(request: Request) {
     });
     const link = (parameters: Record<string, string>) =>
       escape(
-        `/admin?${new URLSearchParams({ ...Object.fromEntries(filter), ...parameters })}`,
+        `${adminPath}?${new URLSearchParams({ ...Object.fromEntries(filter), ...parameters })}`,
       );
     return html(
       panel(
@@ -357,7 +357,7 @@ export async function GET(request: Request) {
         "Registration leads",
         "Find registrations, view full details, and export them.",
         `
-      <section class="card"><form class="filters" action="/admin" method="get">${hidden("tab", "leads")}
+      <section class="card"><form class="filters" action="${adminPath}" method="get">${hidden("tab", "leads")}
       <label>Interest<select name="interest"><option value="">All interests</option>${options}</select></label>
       <label>City or district<input name="city" value="${escape(city)}"></label><label>From<input name="from" type="date" value="${from}"></label><label>Through<input name="to" type="date" value="${to}"></label>
       <button>Apply filters</button><a class="btn secondary" href="${link({ format: "csv" })}">Export CSV</a></form></section>
@@ -504,7 +504,7 @@ function readSeo(form: FormData): SeoSettings {
 function go(params: URLSearchParams) {
   return new Response(null, {
     status: 303,
-    headers: { ...responseHeaders, Location: `/admin?${params}` },
+    headers: { ...responseHeaders, Location: `${adminPath}?${params}` },
   });
 }
 
@@ -601,7 +601,7 @@ export async function POST(request: Request) {
         member(tabs, back.get("tab"), "content"),
         "Unable to save",
         message,
-        `<p><a class="btn secondary" href="/admin?${escape(back.toString())}">Return to editor</a></p>`,
+        `<p><a class="btn secondary" href="${adminPath}?${escape(back.toString())}">Return to editor</a></p>`,
       ),
       error instanceof AdminInputError || error instanceof MediaInputError
         ? 400

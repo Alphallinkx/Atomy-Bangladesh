@@ -5,6 +5,7 @@ import test from "node:test";
 
 import { submissionSchema } from "@/features/registration/registration-schema";
 import { authorizeAdmin } from "@/lib/server/admin-auth";
+import { validateRuntimeEnvironment } from "@/lib/server/env";
 import { requestIp, scopedLimit } from "@/lib/server/services";
 
 import { fakeInput } from "./test-data";
@@ -22,13 +23,56 @@ test("registration accepts valid input and rejects invalid or oversized fields",
   }
 });
 
-test("standalone registration has one shared limit for untrusted IP headers", async () => {
+test("standalone registration ignores untrusted IP headers", (t) => {
+  t.mock.property(process, "env", { NODE_ENV: "test" });
   for (let i = 0; i < 20; i++) {
     const headers = new Headers({ "x-forwarded-for": `192.0.2.${i + 1}` });
-    const ip = requestIp(headers);
-    assert.equal(ip, "");
-    assert.equal(await scopedLimit("registration", ip), i < 5);
+    assert.equal(requestIp(headers), "");
   }
+});
+
+test("production rejects missing configuration and localhost", () => {
+  assert.throws(
+    () =>
+      validateRuntimeEnvironment({
+        NODE_ENV: "production",
+        SITE_URL: "http://localhost:3000",
+      }),
+    (error: Error) => {
+      for (const key of [
+        "SITE_URL",
+        "DATABASE_URL",
+        "TURNSTILE_SECRET_KEY",
+        "UPSTASH_REDIS_REST_URL",
+        "CRON_SECRET",
+        "EMAIL_PROVIDER settings",
+      ])
+        assert.ok(error.message.includes(key), `Expected an error for ${key}`);
+      return true;
+    },
+  );
+});
+
+test("production accepts a complete Namecheap deployment configuration", () => {
+  validateRuntimeEnvironment({
+    NODE_ENV: "production",
+    SITE_URL: "https://campaign.example.test",
+    DATABASE_URL: "postgresql://database.example.test/atomy",
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: "fixture",
+    TURNSTILE_SECRET_KEY: "fixture",
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "fixture",
+    RATE_LIMIT_SALT: "a".repeat(32),
+    CRON_SECRET: "b".repeat(32),
+    EMAIL_PROVIDER: "namecheap",
+    SMTP_USER: "support@example.test",
+    SMTP_PASS: "fixture",
+  });
+});
+
+test("registration fails closed when Redis is missing", async (t) => {
+  t.mock.property(process, "env", { NODE_ENV: "test" });
+  await assert.rejects(scopedLimit("registration", ""), /not configured/);
 });
 
 test("admin verifies Argon2id Basic credentials without a plaintext setting", async (t) => {
@@ -45,11 +89,16 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
   t.mock.property(process, "env", {
     ...process.env,
     ADMIN_ENABLED: "true",
-    ADMIN_PASSWORD: undefined,
     ADMIN_PASSWORD_HASH: derived.stdout.trim(),
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "fixture",
+    RATE_LIMIT_SALT: "fixture",
   });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ result: [119, 120] }]),
+  );
   const request = (user: string, secret: string) =>
-    new Request("http://localhost/admin", {
+    new Request("http://localhost/atomyadmin", {
       headers: {
         Authorization: `Basic ${Buffer.from(`${user}:${secret}`).toString("base64")}`,
       },

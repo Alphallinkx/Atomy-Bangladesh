@@ -1,29 +1,18 @@
 # Atomy Bangladesh pre-launch
 
-A bilingual Next.js campaign site with an interest form, Neon Postgres storage, a bilingual content manager, Namecheap Private Email, and optional conversion tracking.
+A bilingual Next.js campaign site with an interest form, Neon Postgres storage, a bilingual content manager, Namecheap SMTP, and optional conversion tracking.
 
-## Local setup
+## Production startup
 
-Use the patched Node.js 24 release pinned in `.nvmrc`.
+Use the Node.js release pinned in `.nvmrc`. Set the values from [the environment template](.env.example) in your hosting dashboard before building. Supply the same configuration to the running app. Apply the database schema before accepting registrations.
 
 ```sh
-nvm use
 npm ci
-cp .env.example .env.local
-npm run dev
+npm run build
+npm start
 ```
 
-Open [English](http://localhost:3000/en) or [বাংলা](http://localhost:3000/bn). The root URL remembers the selected language. With `DEV_PREVIEW=1`, the form accepts valid test submissions and checks duplicates in process memory. Restarting the development server clears those registrations. Production builds always use the configured services.
-
-### Run the admin panel locally
-
-Set `ADMIN_ENABLED=true` and a strong `ADMIN_PASSWORD` in `.env.local`, then run `npm run dev:local` and open [the local admin panel](http://localhost:3000/admin). Sign in as `admin`. The launcher applies the schema to a local Postgres database in `.local-data/postgres`. Edits, uploaded images, and test registrations persist across restarts. The launcher binds to loopback and skips email and conversion delivery. Use the regular production configuration below to connect Neon and Namecheap.
-
-## Where intake emails appear
-
-- In local preview mode, the form accepts test submissions in memory. Open the [admin email preview](http://localhost:3001/preview/admin-registration) after running `npm run email:dev` to view an example with sample data.
-- With live services configured, each new registration is emailed to `ahmadmanan404@gmail.com` by default. Set `ADMIN_EMAIL` to override the recipient list. Open **Leads → View** in `/admin` to see the saved submission and its delivery status. If a visitor supplied an email address, they also receive a confirmation in their selected language.
-- To test live delivery locally, configure the services below and set `DEV_PREVIEW=0`.
+New registrations are stored in Neon and emailed to `support@atomydiamonds.com` by default. Set `ADMIN_EMAIL` to override the recipient list. Open **Leads → View** in `/atomyadmin` to see the saved submission and delivery status.
 
 ## Production configuration
 
@@ -32,27 +21,29 @@ Set `ADMIN_ENABLED=true` and a strong `ADMIN_PASSWORD` in `.env.local`, then run
 | `SITE_URL`, `CONTACT_EMAIL`                                                                       | Set the HTTPS campaign origin and a monitored campaign email address. The origin supplies canonical URLs and the default Turnstile hostname.                                                                                                  |
 | `WHATSAPP_CONTACT`                                                                                | Set the international support number or paste the WhatsApp Business `https://wa.me/message/…` link to open a direct chat from the floating button.                                                                                            |
 | `DATABASE_URL`                                                                                    | Create a Neon Postgres database and apply [database/schema.sql](database/schema.sql) in the Neon SQL Editor or with `psql "$DATABASE_URL" -f database/schema.sql`. A lead and its delivery jobs are inserted in one atomic statement.         |
-| `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL`, `ADMIN_EMAIL` | Configure Namecheap Private Email as shown below.                                                                                                                                                                                             |
+| `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL`, `ADMIN_EMAIL` | Configure Namecheap cPanel Email as shown below.                                                                                                                                                                                              |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES`                   | Create an Invisible Turnstile widget, authorize each deployment hostname and configure the matching keys. Set any additional permitted hostname in the comma-separated allowlist, including the primary hostname when overriding the default. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`                           | Use the Upstash Redis REST credentials and a long random salt. The registration action allows five requests per network identifier in a rolling ten-minute window.                                                                            |
 | `CRON_SECRET`                                                                                     | Set a random secret so scheduled Vercel requests can authenticate to the pending delivery worker.                                                                                                                                             |
 | `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, `META_TEST_EVENT_CODE`                  | Set the matching Meta Pixel ID and Conversions API token. The Graph API version can be changed independently. Use a test event code in staging and clear it for production.                                                                   |
 | `GA4_ID`                                                                                          | Set the GA4 measurement ID for the optional browser conversion.                                                                                                                                                                               |
 | `LAUNCH_DATE`                                                                                     | Optional ISO 8601 timestamp with an explicit offset, such as `2027-01-15T10:00:00+06:00`. A blank value hides the countdown and uses the pending-date FAQ answer.                                                                             |
-| `ADMIN_ENABLED`, `ADMIN_PASSWORD_HASH`                                                            | Set `ADMIN_ENABLED=true` and provide the Argon2id verifier for the admin password to expose `/admin` over HTTPS. Sign in as `admin` with the original password.                                                                               |
+| `ADMIN_ENABLED`, `ADMIN_PASSWORD_HASH`                                                            | Set `ADMIN_ENABLED=true` and provide the Argon2id verifier for the admin password to expose `/atomyadmin` over HTTPS. Sign in as `admin` with the original password.                                                                          |
 
-### Namecheap Private Email
+### Namecheap cPanel Email
 
-1. Enable third-party client access for the sending mailbox and create an application password in Namecheap Private Email.
-2. Set `EMAIL_PROVIDER=namecheap`, `SMTP_HOST=mail.privateemail.com`, `SMTP_PORT=465`, `SMTP_USER` to the full mailbox address, and `SMTP_PASS` to its application password. Port `587` also works with required STARTTLS. [Namecheap Private Email settings](https://www.namecheap.com/support/knowledgebase/article.aspx/1179/2175/general-private-email-configuration-for-mail-clients-and-mobile-devices/)
-3. Set `ADMIN_EMAIL=ahmadmanan404@gmail.com`. Leave `FROM_EMAIL` blank to send from the authenticated mailbox, or use the same mailbox with a display name. Set `CONTACT_EMAIL` to the address that should receive replies to visitor confirmations.
-4. Submit a staging registration to confirm that the lead appears in admin, the notification arrives in Gmail, and an optional confirmation arrives in the visitor inbox.
+1. In cPanel, open **Email Accounts**, click **Create**, and create `support@atomydiamonds.com`.
+2. In **Email Accounts → Connect Devices**, copy the secure outgoing server hostname. Set `EMAIL_PROVIDER=namecheap`, `SMTP_HOST` to that hostname, `SMTP_PORT=465`, `SMTP_USER=support@atomydiamonds.com`, and `SMTP_PASS` to the mailbox password in the app’s hosting dashboard. [Namecheap cPanel SMTP settings](https://www.namecheap.com/support/knowledgebase/article.aspx/9142/2186/general-configuration-for-mail-clients-and-mobile-devices/)
+3. Set `ADMIN_EMAIL=support@atomydiamonds.com` and `CONTACT_EMAIL=support@atomydiamonds.com`. Leave `FROM_EMAIL` blank to send from the authenticated mailbox.
+4. Submit a staging registration. Confirm it appears under **Leads** and the notification arrives in the support mailbox in cPanel Webmail.
+
+Existing Namecheap Private Email installations can keep `SMTP_HOST=mail.privateemail.com` and their application password.
 
 Existing Resend installations can set `EMAIL_PROVIDER=resend` with `RESEND_API_KEY` and a verified `FROM_EMAIL`.
 
 ### Admin panel
 
-Apply the current [database schema](database/schema.sql) to the existing Neon database, then set `ADMIN_ENABLED=true`. Hosted deployments require `ADMIN_PASSWORD_HASH`, while local preview uses `ADMIN_PASSWORD`. Sign in at `/admin` with username `admin` and the original password. Leave `DEV_PREVIEW=0` when testing real lead storage.
+Apply the current [database schema](database/schema.sql) to the existing Neon database, then set `ADMIN_ENABLED=true`. Set `ADMIN_PASSWORD_HASH` to the generated verifier. Sign in at `/atomyadmin` with username `admin` and the original password.
 
 - **Content** edits English and Bangla copy independently, including landing page sections, FAQ, form labels, privacy copy, and confirmation emails. A blank override restores the bundled text. In **Site images**, select reusable images for the logo, hero, cards, globe, and favicon.
 - **SEO Center** edits metadata for the home and privacy pages in each language, including canonical URLs, robots directives, social previews, and custom named tags.
@@ -90,6 +81,6 @@ Use `npm run build` for the Webpack production build.
 - `src/features/registration` contains the form, popup, schema, conversion tracking, and server action.
 - `src/lib/server` contains the database, CMS, admin, mail, configuration checks, and rate-limiting services. `src/lib/seo` builds page metadata.
 - `src/content`, `src/i18n`, and `src/config` contain locale copy, routing and configuration. `src/styles` contains CSS and self-hosted fonts.
-- `database` contains migrations and the optional embedded development database launcher. `public` contains deployable assets.
+- `database` contains the Postgres schema. `public` contains deployable assets.
 
 Use `npm run lint:fix` for ESLint fixes, `npm run format` for formatting, and `npm run analyze` for raw and gzip client chunk sizes. See the [complete environment list and deployment instructions](docs/DEPLOYMENT.md), [initial audit](docs/PRODUCTION_AUDIT.md), [verification checklist](docs/SECURITY.md), and [change inventory](docs/CHANGES.md).

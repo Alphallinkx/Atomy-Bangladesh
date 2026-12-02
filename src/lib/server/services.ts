@@ -9,12 +9,6 @@ import { Redis } from "@upstash/redis";
 import { site } from "@/config/site";
 import { emailSettings } from "@/lib/server/email-settings";
 
-export function developmentPreview() {
-  return (
-    process.env.NODE_ENV === "development" && process.env.DEV_PREVIEW === "1"
-  );
-}
-
 export function servicesReady() {
   return Boolean(
     process.env.DATABASE_URL &&
@@ -41,7 +35,6 @@ export function requestIp(headers: Headers) {
 const policies = { registration: 5, admin: 120, media: 240, cron: 20 } as const;
 type Scope = keyof typeof policies;
 const clients = new Map<Scope, Ratelimit>();
-const local = new Map<Scope, { count: number; expires: number }>();
 
 export async function scopedLimit(scope: Scope, ip: string) {
   const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, RATE_LIMIT_SALT } =
@@ -51,15 +44,7 @@ export async function scopedLimit(scope: Scope, ip: string) {
     !UPSTASH_REDIS_REST_TOKEN ||
     !RATE_LIMIT_SALT
   ) {
-    if (process.env.VERCEL === "1" || site.url.protocol === "https:")
-      throw new Error("Rate limit service is not configured");
-    const now = Date.now();
-    const record = local.get(scope);
-    if (!record || record.expires <= now) {
-      local.set(scope, { count: 1, expires: now + 600000 });
-      return true;
-    }
-    return ++record.count <= policies[scope];
+    throw new Error("Rate limit service is not configured");
   }
   let limiter = clients.get(scope);
   if (!limiter) {

@@ -16,8 +16,7 @@ const passwordDigest = (input: string) =>
 export async function authorizeAdmin(request: Request) {
   if (process.env.ADMIN_ENABLED !== "true") return 404;
   const verifier = process.env.ADMIN_PASSWORD_HASH;
-  const localPassword = hosted() ? undefined : process.env.ADMIN_PASSWORD;
-  if (!verifier && !localPassword) return 404;
+  if (!verifier) return 404;
   const credential = request.headers.get("authorization") ?? "";
   if (!credential) return 401;
   try {
@@ -39,30 +38,22 @@ export async function authorizeAdmin(request: Request) {
     passwordDigest(user),
     passwordDigest("admin"),
   );
-  if (verifier) {
-    const [salt, recorded] = verifier.split(".");
-    if (
-      !salt ||
-      !recorded ||
-      !/^[\w-]{22}$/.test(salt) ||
-      !/^[\w-]{43}$/.test(recorded)
-    )
-      return 503;
-    const expected = Buffer.from(recorded, "base64url");
-    const key = await derive("argon2id", {
-      message: Buffer.from(password),
-      nonce: Buffer.from(salt, "base64url"),
-      parallelism: 1,
-      tagLength: 32,
-      memory: 19456,
-      passes: 2,
-    });
-    return timingSafeEqual(key, expected) && validUser ? 200 : 401;
-  }
-  return timingSafeEqual(
-    passwordDigest(password),
-    passwordDigest(localPassword ?? ""),
-  ) && validUser
-    ? 200
-    : 401;
+  const [salt, recorded] = verifier.split(".");
+  if (
+    !salt ||
+    !recorded ||
+    !/^[\w-]{22}$/.test(salt) ||
+    !/^[\w-]{43}$/.test(recorded)
+  )
+    return 503;
+  const expected = Buffer.from(recorded, "base64url");
+  const key = await derive("argon2id", {
+    message: Buffer.from(password),
+    nonce: Buffer.from(salt, "base64url"),
+    parallelism: 1,
+    tagLength: 32,
+    memory: 19456,
+    passes: 2,
+  });
+  return timingSafeEqual(key, expected) && validUser ? 200 : 401;
 }
