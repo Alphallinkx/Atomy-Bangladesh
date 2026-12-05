@@ -25,7 +25,7 @@
     "@hookform/resolvers": "^7.0.9",
     "@neondatabase/serverless": "^1.2.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
