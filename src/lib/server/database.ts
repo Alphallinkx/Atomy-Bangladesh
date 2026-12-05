@@ -9,12 +9,17 @@ import {
   type RowDataPacket,
 } from "mysql2/promise";
 
+import { usesMariaDb } from "@/lib/server/env";
+
+export { usesMariaDb } from "@/lib/server/env";
+
 type SqlValue = string | number | boolean | Buffer | null;
 
 let mariaPool: Pool | undefined;
 
-export function usesMariaDb() {
-  return /^(mysql|mariadb):\/\//i.test(process.env.DATABASE_URL ?? "");
+export async function closeMariaPool() {
+  await mariaPool?.end();
+  mariaPool = undefined;
 }
 
 function databaseUrl() {

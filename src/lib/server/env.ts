@@ -5,6 +5,10 @@ import { emailSettings } from "./email-settings";
 const siteOrigin = z.url();
 const id = z.string().check(z.regex(/^\d{1,30}$/));
 
+export function usesMariaDb(url = process.env.DATABASE_URL ?? "") {
+  return /^(mysql|mariadb):\/\//i.test(url);
+}
+
 export function metaTestEventCode(env = process.env) {
   return env.VERCEL === "1" && env.VERCEL_ENV === "preview"
     ? env.META_TEST_EVENT_CODE
@@ -40,7 +44,8 @@ export function validateRuntimeEnvironment(env = process.env) {
       }
     }
   }
-  check("UPSTASH_REDIS_REST_URL", z.url());
+  const onMariaDb = usesMariaDb(env.DATABASE_URL ?? "");
+  if (!onMariaDb) check("UPSTASH_REDIS_REST_URL", z.url());
   check("EMAIL_PROVIDER", z.enum(["namecheap", "resend"]));
   check("ADMIN_ENABLED", z.enum(["true", "false"]));
   check("CSP_MODE", z.enum(["report-only", "enforce"]));
@@ -69,15 +74,16 @@ export function validateRuntimeEnvironment(env = process.env) {
       "DATABASE_URL",
       "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
       "TURNSTILE_SECRET_KEY",
-      "UPSTASH_REDIS_REST_URL",
-      "UPSTASH_REDIS_REST_TOKEN",
-      "RATE_LIMIT_SALT",
-      "CRON_SECRET",
     ])
       if (!env[key]?.trim()) issues.add(key);
     if (!env.SITE_URL?.startsWith("https://")) issues.add("SITE_URL");
-    if ((env.RATE_LIMIT_SALT?.length ?? 0) < 32) issues.add("RATE_LIMIT_SALT");
-    if ((env.CRON_SECRET?.length ?? 0) < 32) issues.add("CRON_SECRET");
+    if (!onMariaDb) {
+      for (const key of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"])
+        if (!env[key]?.trim()) issues.add(key);
+      if ((env.RATE_LIMIT_SALT?.length ?? 0) < 32)
+        issues.add("RATE_LIMIT_SALT");
+      if ((env.CRON_SECRET?.length ?? 0) < 32) issues.add("CRON_SECRET");
+    }
     if (!emailSettings(env)) issues.add("EMAIL_PROVIDER settings");
     if (env.ADMIN_PASSWORD || env.ADMIN_PASSWORD_HASH)
       issues.add(

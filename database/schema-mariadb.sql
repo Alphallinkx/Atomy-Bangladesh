@@ -74,3 +74,9 @@ CREATE TABLE IF NOT EXISTS admin_accounts (
     password_hash REGEXP '^[A-Za-z0-9_-]{22}[.][A-Za-z0-9_-]{43}$'
   )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS rate_limit_counters (
+  counter_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+  hits INT UNSIGNED NOT NULL,
+  expires_at DATETIME(3) NOT NULL,
+  INDEX rate_limit_expiry_idx (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

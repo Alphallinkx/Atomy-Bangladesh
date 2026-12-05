@@ -7,7 +7,13 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 import { site } from "@/config/site";
+import { usesMariaDb } from "@/lib/server/database";
 import { emailSettings } from "@/lib/server/email-settings";
+import {
+  mariaLoginLocked,
+  mariaRateAllowed,
+  mariaRecordFailure,
+} from "@/lib/server/maria-rate-limit";
 
 export function servicesReady() {
   return Boolean(
@@ -15,9 +21,10 @@ export function servicesReady() {
     emailSettings() &&
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY &&
     process.env.TURNSTILE_SECRET_KEY &&
-    process.env.UPSTASH_REDIS_REST_URL &&
-    process.env.UPSTASH_REDIS_REST_TOKEN &&
-    process.env.RATE_LIMIT_SALT,
+    (usesMariaDb() ||
+      (process.env.UPSTASH_REDIS_REST_URL &&
+        process.env.UPSTASH_REDIS_REST_TOKEN &&
+        process.env.RATE_LIMIT_SALT)),
   );
 }
 
@@ -54,6 +61,7 @@ function rateLimitSettings() {
 }
 
 export async function scopedLimit(scope: Scope, ip: string) {
+  if (usesMariaDb()) return mariaRateAllowed(scope, ip, policies[scope]);
   const { url, token, salt } = rateLimitSettings();
   let limiter = clients.get(scope);
   if (!limiter) {
@@ -89,11 +97,13 @@ function adminLoginStore() {
 }
 
 export async function adminLoginLocked() {
+  if (usesMariaDb()) return mariaLoginLocked();
   const failures = await adminLoginStore().get<number>(adminFailureKey);
   return (failures ?? 0) >= adminFailureLimit;
 }
 
 export async function recordAdminLoginFailure() {
+  if (usesMariaDb()) return mariaRecordFailure();
   const failures = await adminLoginStore().eval<number[], number>(
     `local failures = redis.call("INCR", KEYS[1])
      if failures == 1 or failures == tonumber(ARGV[1]) then

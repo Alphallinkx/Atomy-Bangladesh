@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { localeUrl } from "@/config/site";
 import { applyContent } from "@/content/cms-model";
 import type { Lead } from "@/features/registration/lead";
-import { loadCms } from "@/lib/server/cms-store";
+import { loadCmsText } from "@/lib/server/cms-text";
 import { metaTestEventCode } from "@/lib/server/env";
 import { claimDeliveries, completeDelivery } from "@/lib/server/lead-store";
 import {
@@ -83,9 +83,7 @@ export async function processDeliveries(leadId: string | null, limit = 15) {
         if (job.channel === "meta") await reportMeta(job.lead);
         else if (job.channel === "confirmation") {
           const locale = job.lead.values.language;
-          const overrides = await loadCms(locale)
-            .then((cms) => cms.text)
-            .catch(() => ({}));
+          const overrides = await loadCmsText(locale).catch(() => ({}));
           outcome = await sendRegistrationEmail(
             job.lead,
             job.channel,

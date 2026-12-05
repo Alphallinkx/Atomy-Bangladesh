@@ -21,8 +21,8 @@ Set the environment in your host dashboard before building and starting the appl
 | Canonical site origin                        | `SITE_URL`                                                                                                                                     |
 | MariaDB on Stellar or existing Neon Postgres | `DATABASE_URL`                                                                                                                                 |
 | Turnstile                                    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, optional `TURNSTILE_HOSTNAMES`                                                       |
-| Upstash                                      | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`                                                                        |
-| Delivery jobs                                | `CRON_SECRET`                                                                                                                                  |
+| Upstash for PostgreSQL deployments           | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`                                                                        |
+| HTTP delivery scheduler                      | `CRON_SECRET` for deployments using the authenticated HTTP scheduler                                                                            |
 | Namecheap SMTP                               | `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` or `SMTP_PASSWORD`, optional `FROM_EMAIL`, `ADMIN_EMAIL`, `CONTACT_EMAIL` |
 | Resend alternative                           | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `FROM_EMAIL`, optional `ADMIN_EMAIL`, `CONTACT_EMAIL`                                                      |
 | Optional admin                               | `ADMIN_ENABLED` and a seeded `admin_accounts` row                                                                                              |
@@ -48,7 +48,7 @@ Check the exact Node.js version in cPanel under **Setup Node.js App**. The app r
 2. In **phpMyAdmin**, select that database and import [schema-mariadb.sql](../database/schema-mariadb.sql). Use the cPanel database owner or a separate migration user for the import. Give the application user `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on this database and keep schema privileges with the migration user.
 3. In **Setup Node.js App**, set `DATABASE_URL` to `mysql://CPANEL_USER:ENCODED_PASSWORD@localhost:3306/CPANEL_DATABASE`. Use the prefixed names shown by cPanel and percent-encode reserved characters in the password. The MariaDB connection is local to the app server. Keep [the remaining production settings](#runtime-and-configuration) in the host dashboard.
 4. Create the [Stellar archive outside Namecheap](#build-the-stellar-upload-archive). In cPanel File Manager, extract it into a new app folder outside `public_html`. Enable **Show Hidden Files** if you need to inspect the inner `release/.next` directory. In **Setup Node.js App**, choose that app folder, your domain, Production mode, and `server.js` as the startup file. Add the production variables from [.env.example](../.env.example) before starting. The enclosed runtime needs neither **Run NPM Install** nor a build on cPanel.
-5. Configure an HTTPS scheduler to send a GET request to `/api/delivery` with `Authorization: Bearer <CRON_SECRET>` every five minutes. Store the secret in protected configuration outside the web root. [Namecheap cron limits](https://www.namecheap.com/support/knowledgebase/article.aspx/1212/22/do-you-allow-cron-jobs/)
+5. Configure the [local cPanel email retry job](#local-cpanel-email-retry-job). Stellar uses the MariaDB counters for form rate limits and admin lockouts. You can remove `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`, and `CRON_SECRET` from the Stellar app after switching to this release.
 6. Open the domain over HTTPS and submit a test registration. Check **Leads → View** in `/atomyadmin`, the support inbox in cPanel Webmail, and test publishing and unpublishing an uploaded image. Verify the Node version and HTTPS headers on the live host.
 
 ### Build the Stellar upload archive
@@ -72,6 +72,20 @@ unset atomy_admin_password
 ```
 
 Choose a password of at least 16 characters. Paste the generated SQL statement into **phpMyAdmin → SQL** for your app database and execute it as the database owner. It stores an Argon2id verifier for `admin`. Run the same steps with a new password to reset it. Set `ADMIN_ENABLED=true` in cPanel and remove any old `ADMIN_PASSWORD_HASH` or `ADMIN_PASSWORD` environment entries before starting this release. Sign in at `/atomyadmin` using the original password. Keep the generated SQL private.
+
+### Local cPanel email retry job
+
+Reimport the current MariaDB schema before deploying an update to an existing site. It adds `rate_limit_counters` and preserves existing tables.
+
+In File Manager, create `.atomy-delivery.env` in your cPanel home directory, outside the web root, with permissions `0600`. Copy the existing values for `SITE_URL`, `DATABASE_URL`, `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ADMIN_EMAIL`, and `CONTACT_EMAIL` into it as `NAME=value` lines. If you use conversion reporting, also copy its configuration. Keep the file private.
+
+Add a five-minute schedule in **cPanel → Cron Jobs**. Use the Node executable under your cPanel Node environment and the worker within the uploaded build. Replace `CPANEL_USER` and `APP_ROOT` with your values:
+
+```sh
+/home/CPANEL_USER/nodevenv/APP_ROOT/24/bin/node --env-file=/home/CPANEL_USER/.atomy-delivery.env /home/CPANEL_USER/APP_ROOT/release/delivery-worker.cjs
+```
+
+For the ZIP using the hidden `.next` layout, use `APP_ROOT/.next/standalone/delivery-worker.cjs` in place of `APP_ROOT/release/delivery-worker.cjs`. The job retries queued delivery on the same hosting account and clears expired rate-limit counters. [Namecheap cron limits](https://www.namecheap.com/support/knowledgebase/article.aspx/1212/22/do-you-allow-cron-jobs/)
 
 ### Automatic releases from GitHub
 
