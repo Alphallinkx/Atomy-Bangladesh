@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 
+import { neonConfig } from "@neondatabase/serverless";
+
 import { submissionSchema } from "@/features/registration/registration-schema";
 import { authorizeAdmin } from "@/lib/server/admin-auth";
 import {
@@ -95,7 +97,7 @@ test("Meta test event codes are accepted only on Vercel preview deployments", ()
   );
 });
 
-test("admin verifies Argon2id Basic credentials without a plaintext setting", async (t) => {
+test("admin verifies the database hash and enforces the login cooldown", async (t) => {
   const password = randomBytes(24).toString("base64url");
   const derived = spawnSync(
     process.execPath,
@@ -109,12 +111,24 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
   t.mock.property(process, "env", {
     ...process.env,
     ADMIN_ENABLED: "true",
-    ADMIN_PASSWORD_HASH: derived.stdout.trim(),
+    DATABASE_URL: "postgresql://fixture:fixture@database.example.test/atomy",
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "fixture",
     RATE_LIMIT_SALT: "fixture",
     TRUSTED_PROXY_HEADER: "x-real-ip",
     VERCEL: undefined,
+  });
+  const originalFetch = neonConfig.fetchFunction;
+  let accountExists = true;
+  neonConfig.fetchFunction = async (_url: string, options?: RequestInit) => {
+    assert.deepEqual(JSON.parse(String(options?.body)).params, ["admin"]);
+    return Response.json({
+      fields: [{ name: "password_hash", dataTypeID: 25 }],
+      rows: accountExists ? [[derived.stdout.trim()]] : [],
+    });
+  };
+  t.after(() => {
+    neonConfig.fetchFunction = originalFetch;
   });
   let failures = 0;
   t.mock.method(
@@ -154,5 +168,8 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
   assert.equal(await authorizeAdmin(request("admin", password)), 429);
   assert.equal(failures, 10);
   failures = 0;
+  accountExists = false;
+  assert.equal(await authorizeAdmin(request("admin", password)), 503);
+  accountExists = true;
   assert.equal(await authorizeAdmin(request("admin", password)), 200);
 });

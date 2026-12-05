@@ -51,6 +51,9 @@ export default function proxy(request: NextRequest) {
   headers.set("content-security-policy", csp);
   const response = intl(new NextRequest(request, { headers }));
   response.headers.set("Cache-Control", "private, no-store");
+  if (/^[0-9]+-[0-9]+$/.test(process.env.ATOMY_RELEASE_ID ?? "")) {
+    response.headers.set("X-Atomy-Release", process.env.ATOMY_RELEASE_ID!);
+  }
   response.headers.set(
     process.env.CSP_MODE === "report-only"
       ? "Content-Security-Policy-Report-Only"

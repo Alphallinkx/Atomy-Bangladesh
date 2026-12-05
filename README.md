@@ -29,7 +29,7 @@ New registrations are stored in the configured database and emailed to `support@
 | `CRON_SECRET`                                                                                     | Set a random secret so scheduled Vercel requests can authenticate to the pending delivery worker.                                                                                                                                             |
 | `META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, `META_TEST_EVENT_CODE`                  | Set the matching Meta Pixel ID and Conversions API token. The Graph API version can be changed independently. Use a test event code only in Vercel Preview.                                                                                   |
 | `LAUNCH_DATE`                                                                                     | Optional ISO 8601 timestamp with an explicit offset, such as `2027-01-15T10:00:00+06:00`. A blank value hides the countdown and uses the pending-date FAQ answer.                                                                             |
-| `ADMIN_ENABLED`, `ADMIN_PASSWORD_HASH`                                                            | Set `ADMIN_ENABLED=true` and provide the Argon2id verifier for the admin password to expose `/atomyadmin` over HTTPS. Sign in as `admin` with the original password.                                                                          |
+| `ADMIN_ENABLED`                                                                                   | Seed the database-backed admin account and set `ADMIN_ENABLED=true` to expose `/atomyadmin` over HTTPS. Sign in as `admin` with the original password.                                                                                        |
 
 ### Namecheap cPanel Email
 
@@ -44,7 +44,7 @@ Existing Resend installations can set `EMAIL_PROVIDER=resend` with `RESEND_API_K
 
 ### Admin panel
 
-Import the schema for your database, then set `ADMIN_ENABLED=true`. Set `ADMIN_PASSWORD_HASH` to the generated verifier. Sign in at `/atomyadmin` with username `admin` and the original password.
+Import the schema for your database and [provision the admin account](docs/DEPLOYMENT.md#provision-or-reset-the-admin-account), then set `ADMIN_ENABLED=true`. Sign in at `/atomyadmin` with username `admin` and the original password.
 
 - **Content** edits English and Bangla copy independently, including landing page sections, FAQ, form labels, privacy copy, and confirmation emails. A blank override restores the bundled text. In **Site images**, select reusable images for the logo, hero, cards, globe, and favicon.
 - **SEO Center** edits metadata for the home and privacy pages in each language, including canonical URLs, robots directives, social previews, and custom named tags.

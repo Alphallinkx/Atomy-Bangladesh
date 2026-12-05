@@ -1,6 +1,8 @@
 name: Build Namecheap Stellar upload
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       site_url:
@@ -15,8 +17,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: stellar-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   package:
+    if: github.event_name == 'workflow_dispatch' || (vars.STELLAR_SITE_URL != '' && vars.STELLAR_TURNSTILE_SITE_KEY != '')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
@@ -27,10 +34,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run lint && npm test
       - name: Build and package the app
         env:
-          SITE_URL: ${{ inputs.site_url }}
-          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ inputs.turnstile_site_key }}
+          SITE_URL: ${{ inputs.site_url || vars.STELLAR_SITE_URL }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ inputs.turnstile_site_key || vars.STELLAR_TURNSTILE_SITE_KEY }}
         run: |
           node -e 'const site = new URL(process.env.SITE_URL); if (site.protocol !== "https:" || site.username || site.password || site.pathname !== "/" || site.search || site.hash || !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()) throw new Error("Supply an HTTPS site origin and the public Turnstile site key.");'
           npm run package:stellar
@@ -44,3 +52,44 @@ jobs:
           path: ${{ runner.temp }}/stellar/
           if-no-files-found: error
           compression-level: 0
+
+  deploy:
+    needs: package
+    if: github.event_name == 'push' && vars.STELLAR_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-22.04
+    environment: stellar-production
+    concurrency:
+      group: atomy-stellar-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: namecheap-stellar
+          path: ${{ runner.temp }}/stellar-upload
+      - name: Send and restart the Stellar release
+        shell: bash
+        env:
+          STELLAR_HOST: ${{ vars.STELLAR_HOST }}
+          STELLAR_USER: ${{ vars.STELLAR_USER }}
+          STELLAR_APP_ROOT: ${{ vars.STELLAR_APP_ROOT }}
+          STELLAR_SITE_URL: ${{ vars.STELLAR_SITE_URL }}
+          STELLAR_SSH_KEY: ${{ secrets.STELLAR_SSH_KEY }}
+          STELLAR_KNOWN_HOSTS: ${{ secrets.STELLAR_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          [[ "$STELLAR_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]+$ ]]
+          [[ "$STELLAR_USER" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]*$ ]]
+          [[ "$STELLAR_APP_ROOT" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]*$ ]]
+          [[ "$STELLAR_SITE_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]+/?$ ]]
+          test -n "$STELLAR_SSH_KEY" && test -n "$STELLAR_KNOWN_HOSTS"
+          umask 077
+          printf '%s\n' "$STELLAR_SSH_KEY" > "$RUNNER_TEMP/stellar_key"
+          printf '%s\n' "$STELLAR_KNOWN_HOSTS" > "$RUNNER_TEMP/stellar_known_hosts"
+          options=(-i "$RUNNER_TEMP/stellar_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/stellar_known_hosts")
+          target="$STELLAR_USER@$STELLAR_HOST"
+          deploy_id="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          scp -P 21098 "${options[@]}" "$RUNNER_TEMP/stellar-upload/atomy-stellar-linux-x64.tar.gz" "$target:.atomy-$deploy_id.tar.gz"
+          ssh -p 21098 "${options[@]}" "$target" bash -s -- "$STELLAR_APP_ROOT" "$deploy_id" "${STELLAR_SITE_URL%/}" < scripts/deploy-stellar.sh

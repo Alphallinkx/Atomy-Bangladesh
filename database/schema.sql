@@ -58,4 +58,9 @@ CREATE TABLE IF NOT EXISTS seo_pages (
   PRIMARY KEY (locale, page)
 );
 
+CREATE TABLE IF NOT EXISTS admin_accounts (
+  username varchar(64) PRIMARY KEY,
+  password_hash text NOT NULL CHECK (password_hash ~ '^[A-Za-z0-9_-]{22}[.][A-Za-z0-9_-]{43}$')
+);
+
 COMMIT;

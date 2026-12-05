@@ -95,16 +95,21 @@ test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async 
   const password = randomUUID();
   const verifier = spawnSync(
     process.execPath,
-    ["scripts/hash-admin-password.mjs"],
+    ["scripts/hash-admin-password.mjs", "--mariadb-sql"],
     {
       input: password,
       encoding: "utf8",
     },
   );
   assert.equal(verifier.status, 0);
+  const seed = await createConnection(uri);
+  try {
+    await seed.query(verifier.stdout);
+  } finally {
+    await seed.end();
+  }
   Object.assign(process.env, {
     ADMIN_ENABLED: "true",
-    ADMIN_PASSWORD_HASH: verifier.stdout.trim(),
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "fixture",
     RATE_LIMIT_SALT: "fixture",

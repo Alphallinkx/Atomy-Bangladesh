@@ -25,7 +25,7 @@ Set the environment in your host dashboard before building and starting the appl
 | Delivery jobs                                | `CRON_SECRET`                                                                                                                                  |
 | Namecheap SMTP                               | `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` or `SMTP_PASSWORD`, optional `FROM_EMAIL`, `ADMIN_EMAIL`, `CONTACT_EMAIL` |
 | Resend alternative                           | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `FROM_EMAIL`, optional `ADMIN_EMAIL`, `CONTACT_EMAIL`                                                      |
-| Optional admin                               | `ADMIN_ENABLED`, `ADMIN_PASSWORD_HASH`                                                                                                         |
+| Optional admin                               | `ADMIN_ENABLED` and a seeded `admin_accounts` row                                                                                              |
 | Optional site content                        | `LAUNCH_DATE`, `WHATSAPP_CONTACT`                                                                                                              |
 | Optional conversion reporting                | `META_PIXEL_ID` or `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, Vercel Preview only `META_TEST_EVENT_CODE`            |
 | Optional proxy and CSP                       | `TRUSTED_PROXY_HEADER`, `CSP_MODE`                                                                                                             |
@@ -35,7 +35,7 @@ Set the environment in your host dashboard before building and starting the appl
 1. Create separate production and preview Neon branches, least-privilege role credentials, Upstash databases or isolated test projects, Turnstile widgets or allowlisted hosts, and delivery recipients. Apply [schema.sql](../database/schema.sql) as the schema owner. Provision the restricted application role described below. Keep ownership, DDL, and provider administration with separate credentials.
 2. Use the branch deployment as a preview. Set `SITE_URL` to its exact HTTPS origin for that environment. Set the values in the table through Vercel settings. Use the Node 24 runtime family and verify the actual deployed patch version. The build installs with `npm ci` and runs `npm run build`.
 3. Set a canonical production domain at the edge. Redirect alternate hosts and HTTP to that host over HTTPS. Production builds emit HSTS with subdomains and preload. Confirm all covered subdomains are on HTTPS before enabling the domain. Sending a preload directive does not submit the domain to a preload list.
-4. Keep the admin disabled until the production verifier is installed. Generate the verifier via `node scripts/hash-admin-password.mjs` using private stdin and a private output destination. Store it as `ADMIN_PASSWORD_HASH` in the host dashboard, then enable admin. Never distribute the password or verifier in a commit, browser build or log.
+4. Seed the database-backed [admin account](#provision-or-reset-the-admin-account) before enabling the portal. On PostgreSQL, pass `--postgres-sql` to the generator and apply the resulting statement as the database owner.
 5. Start the hosted preview with `CSP_MODE=report-only`. Check the browser policy log with real Turnstile, opted-in analytics if enabled, and the video. Switch to enforcement and retest using the same origins. The repository defaults to enforcement after local policy and hydration testing.
 6. Confirm the cron schedule is supported by your plan. Vercel sends the bearer token from the configured `CRON_SECRET`. For Namecheap cPanel Email, use the secure outgoing host from **Email Accounts → Connect Devices**, port 465, the full mailbox address and its mailbox password. Set `ADMIN_EMAIL` explicitly to replace an older recipient override.
 7. Verify the canonical and both locales, admin access/noindex, public media, registration and deliberate failure handling, lead details, inbox delivery, and privacy disclosures. Check Chrome CSP events and provider error dashboards. Confirm the published support inbox is monitored before relying on security.txt.
@@ -58,7 +58,28 @@ Once [the workflow](../.github/workflows/stellar.yml) is on the repository's def
 - Upload and extract `atomy-stellar-linux-x64.tar.gz` in the cPanel app folder. The top-level `server.js` starts the bundled Next.js server under `release/`, which holds its own runtime dependencies.
 - Import `schema-mariadb.sql` separately through phpMyAdmin. The SQL file creates the empty tables and stays outside the web app.
 
-An equivalent build on a Linux x64 machine with compatible glibc uses `npm ci` followed by `npm run package:stellar`, with `SITE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` exported before the build. The archive is written inside `.next`. Use the Linux archive for cPanel. Keep database passwords, the Turnstile secret, email credentials, and the admin hash in cPanel's environment settings.
+An equivalent build on a Linux x64 machine with compatible glibc uses `npm ci` followed by `npm run package:stellar`, with `SITE_URL` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` exported before the build. The archive is written inside `.next`. Use the Linux archive for cPanel. Keep database passwords, the Turnstile secret, email credentials, and rate-limit secrets in cPanel's environment settings.
+
+### Provision or reset the admin account
+
+Import the schema before creating the account. Reimporting the current schema adds `admin_accounts` on an existing Stellar database without clearing existing tables. Run this from the project directory on a Mac with the required Node.js version:
+
+```zsh
+read -rs 'atomy_admin_password?Admin password: '
+printf '\n'
+printf '%s' "$atomy_admin_password" | node scripts/hash-admin-password.mjs --mariadb-sql
+unset atomy_admin_password
+```
+
+Choose a password of at least 16 characters. Paste the generated SQL statement into **phpMyAdmin → SQL** for your app database and execute it as the database owner. It stores an Argon2id verifier for `admin`. Run the same steps with a new password to reset it. Set `ADMIN_ENABLED=true` in cPanel and remove any old `ADMIN_PASSWORD_HASH` or `ADMIN_PASSWORD` environment entries before starting this release. Sign in at `/atomyadmin` using the original password. Keep the generated SQL private.
+
+### Automatic releases from GitHub
+
+1. Put the latest production changes on `main` and verify the first deployment using the manual Linux archive. Do database imports separately before releases that use new tables.
+2. In cPanel, enable **Manage Shell** and authorize a dedicated GitHub deployment key under **SSH Access → Manage SSH Keys**. Keep the private key separate from personal SSH keys and verify that port `21098` works. [Namecheap SSH setup](https://www.namecheap.com/support/knowledgebase/article.aspx/1016/89/how-to-access-a-hosting-account-via-ssh/)
+3. In GitHub **Settings → Secrets and variables → Actions → Variables**, add `STELLAR_HOST` (the server hostname), `STELLAR_USER` (your cPanel username), `STELLAR_APP_ROOT` (the cPanel app folder, such as `atomydiamonds`), `STELLAR_SITE_URL` (the public HTTPS origin), and `STELLAR_TURNSTILE_SITE_KEY` (the public Turnstile key). Leave `STELLAR_AUTO_DEPLOY` unset until the first deployment works.
+4. Add `STELLAR_SSH_KEY` and `STELLAR_KNOWN_HOSTS` as GitHub Actions secrets. The latter is the verified SSH host-key line for port `21098`. Use the `stellar-production` environment when supported by your plan, or repository Actions secrets. Keep MariaDB, SMTP, Redis, and the Turnstile secret in cPanel. [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+5. Set `STELLAR_AUTO_DEPLOY=true` and push or merge an edit to `main`. Actions builds on Linux, uploads the archive over SSH, switches the release, requests a Passenger restart, and checks `/en`. Check the Actions run after the first push to verify that your Stellar account honors the restart file. [Passenger restart behavior](https://www.phusionpassenger.com/docs/references/config_reference/apache/#passengerrestartdir)
 
 ## Existing Neon deployments
 

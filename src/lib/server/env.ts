@@ -79,13 +79,10 @@ export function validateRuntimeEnvironment(env = process.env) {
     if ((env.RATE_LIMIT_SALT?.length ?? 0) < 32) issues.add("RATE_LIMIT_SALT");
     if ((env.CRON_SECRET?.length ?? 0) < 32) issues.add("CRON_SECRET");
     if (!emailSettings(env)) issues.add("EMAIL_PROVIDER settings");
-    if (
-      env.ADMIN_ENABLED === "true" &&
-      !/^[\w-]{22}\.[\w-]{43}$/.test(env.ADMIN_PASSWORD_HASH || "")
-    )
-      issues.add("ADMIN_PASSWORD_HASH");
-    if (env.ADMIN_PASSWORD)
-      issues.add("ADMIN_PASSWORD (use ADMIN_PASSWORD_HASH)");
+    if (env.ADMIN_PASSWORD || env.ADMIN_PASSWORD_HASH)
+      issues.add(
+        "Remove ADMIN_PASSWORD and ADMIN_PASSWORD_HASH after provisioning admin_accounts",
+      );
     if (env.META_TEST_EVENT_CODE && !metaTestEventCode(env))
       issues.add("META_TEST_EVENT_CODE (preview only)");
   }

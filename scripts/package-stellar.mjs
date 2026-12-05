@@ -29,7 +29,20 @@ try {
       path !== join(standalone, ".next", "cache"),
   });
   // Keep cPanel's app root available for the Node.js Selector.
-  await writeFile(join(app, "server.js"), 'require("./release/server.js");\n');
+  await writeFile(
+    join(app, "server.js"),
+    [
+      'const { readFileSync } = require("node:fs");',
+      'const { join } = require("node:path");',
+      "try {",
+      '  process.env.ATOMY_RELEASE_ID = readFileSync(join(__dirname, "release", ".release-id"), "utf8").trim();',
+      "} catch (error) {",
+      '  if (error.code !== "ENOENT") throw error;',
+      "}",
+      'require("./release/server.js");',
+      "",
+    ].join("\n"),
+  );
   await writeFile(
     join(app, "package.json"),
     JSON.stringify(

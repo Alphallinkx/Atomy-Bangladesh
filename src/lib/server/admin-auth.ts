@@ -4,6 +4,7 @@ import { argon2, createHash, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 import { site } from "@/config/site";
+import { db } from "@/lib/server/database";
 import {
   adminLoginLocked,
   recordAdminLoginFailure,
@@ -20,13 +21,16 @@ const passwordDigest = (input: string) =>
 
 export async function authorizeAdmin(request: Request) {
   if (process.env.ADMIN_ENABLED !== "true") return 404;
-  const verifier = process.env.ADMIN_PASSWORD_HASH;
-  if (!verifier) return 404;
   const credential = request.headers.get("authorization") ?? "";
   if (!credential) return 401;
+  let verifier: string;
   try {
     if (!(await scopedLimit("admin", requestIp(request.headers)))) return 429;
     if (await adminLoginLocked()) return 429;
+    const [account] =
+      await db()`SELECT password_hash FROM admin_accounts WHERE username = ${"admin"}`;
+    if (typeof account?.password_hash !== "string") return 503;
+    verifier = account.password_hash;
   } catch {
     return 503;
   }
