@@ -41,7 +41,11 @@ jobs:
           npm run test:mysql
         env:
           MYSQL_SERVICE_ID: ${{ job.services.mysql.id }}
-          ATOMY_TEST_MYSQL_URL: mysql://atomy_test:fixture-test-only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/atomy_test
+          ATOMY_TEST_DB_HOST: 127.0.0.1
+          ATOMY_TEST_DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          ATOMY_TEST_DB_USER: atomy_test
+          ATOMY_TEST_DB_PASSWORD: fixture-test-only
+          ATOMY_TEST_DB_NAME: atomy_test
       - run: npm run build
       - run: npm audit --audit-level=high
       - shell: bash

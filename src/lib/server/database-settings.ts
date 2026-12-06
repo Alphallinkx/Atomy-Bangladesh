@@ -2,37 +2,17 @@ const fields = ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"];
 const loopback = new Set(["localhost", "127.0.0.1", "::1"]);
 
 export function hasDatabaseSettings(env = process.env) {
-  return Boolean(env.DATABASE_URL || fields.some((field) => env[field]));
+  return fields.some((field) => env[field]);
 }
 
 export function mysqlSettings(env = process.env) {
-  let {
+  const {
     DB_HOST: host,
     DB_PORT: port,
     DB_USER: user,
     DB_PASSWORD: password,
     DB_NAME: database,
   } = env;
-
-  if (!fields.some((field) => env[field]) && env.DATABASE_URL) {
-    try {
-      const url = new URL(env.DATABASE_URL);
-      if (
-        !["mysql:", "mariadb:"].includes(url.protocol) ||
-        !/^\/[^/]+$/.test(url.pathname) ||
-        url.search ||
-        url.hash
-      )
-        return undefined;
-      host = url.hostname.replace(/^\[|\]$/g, "");
-      port = url.port;
-      user = decodeURIComponent(url.username);
-      password = decodeURIComponent(url.password);
-      database = decodeURIComponent(url.pathname.slice(1));
-    } catch {
-      return undefined;
-    }
-  }
 
   const portNumber = Number(port || 3306);
   if (

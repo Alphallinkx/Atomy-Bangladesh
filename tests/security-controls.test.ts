@@ -88,26 +88,5 @@ test("MySQL accepts raw passwords and verifies remote TLS", () => {
   assert.equal(config?.port, 3306);
   assert.equal(config?.ssl?.rejectUnauthorized, true);
   assert.equal(config?.ssl?.verifyIdentity, true);
-  assert.equal(
-    mysqlSettings({
-      NODE_ENV: "production",
-      DATABASE_URL: "mysql://app:fixture%40%2F%23@127.0.0.1:3306/atomy",
-    })?.password,
-    "fixture@/#",
-  );
-  assert.equal(
-    mysqlSettings({
-      NODE_ENV: "production",
-      VERCEL: "1",
-      DATABASE_URL: "mysql://app:fixture@127.0.0.1/atomy",
-    }),
-    undefined,
-  );
-  assert.equal(
-    mysqlSettings({
-      NODE_ENV: "production",
-      DATABASE_URL: "postgresql://app:fixture@database.example.test/atomy",
-    }),
-    undefined,
-  );
+  assert.equal(mysqlSettings({ NODE_ENV: "production" }), undefined);
 });

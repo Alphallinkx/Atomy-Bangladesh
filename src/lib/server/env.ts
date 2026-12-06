@@ -20,7 +20,7 @@ export function validateRuntimeEnvironment(env = process.env) {
     !mysqlSettings(env)
   )
     issues.add(
-      "MySQL settings (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME or DATABASE_URL)",
+      "MySQL settings (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME)",
     );
   check("EMAIL_PROVIDER", z.enum(["namecheap", "resend"]));
   check("ADMIN_ENABLED", z.enum(["true", "false"]));

@@ -31,18 +31,22 @@ import { pruneExpiredRateLimits, scopedLimit } from "@/lib/server/services";
 
 test("fresh MySQL deployment supports leads, delivery, CMS, and media", async (t) => {
   t.after(closeDatabase);
-  const uri = process.env.ATOMY_TEST_MYSQL_URL;
+  const host = process.env.ATOMY_TEST_DB_HOST;
+  const user = process.env.ATOMY_TEST_DB_USER;
+  const database = process.env.ATOMY_TEST_DB_NAME;
   assert.ok(
-    uri,
-    "Set ATOMY_TEST_MYSQL_URL to a disposable local MySQL database",
+    host && user && database,
+    "Set ATOMY_TEST_DB_HOST, ATOMY_TEST_DB_USER, and ATOMY_TEST_DB_NAME for a disposable local MySQL database",
   );
-  const url = new URL(uri);
-  assert.equal(url.protocol, "mysql:");
-  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname));
-  assert.equal(url.pathname, "/atomy_test");
+  assert.ok(["localhost", "127.0.0.1"].includes(host));
+  assert.equal(database, "atomy_test");
   const env = {
     NODE_ENV: "test",
-    DATABASE_URL: uri,
+    DB_HOST: host,
+    DB_PORT: process.env.ATOMY_TEST_DB_PORT,
+    DB_USER: user,
+    DB_PASSWORD: process.env.ATOMY_TEST_DB_PASSWORD,
+    DB_NAME: database,
     DB_SERVER_PUBLIC_KEY: process.env.DB_SERVER_PUBLIC_KEY,
     RATE_LIMIT_SALT: "a".repeat(32),
   } as const;
