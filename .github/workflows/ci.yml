@@ -8,17 +8,17 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     services:
-      mariadb:
-        image: mariadb:11.4
+      mysql:
+        image: mysql:8.4
         env:
-          MARIADB_RANDOM_ROOT_PASSWORD: "yes"
-          MARIADB_DATABASE: atomy_test
-          MARIADB_USER: atomy_test
-          MARIADB_PASSWORD: fixture-local-only
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: atomy_test
+          MYSQL_USER: atomy_test
+          MYSQL_PASSWORD: fixture-test-only
         ports:
           - 3306/tcp
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
@@ -35,9 +35,13 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run test:mariadb
+      - name: Test with MySQL
+        run: |
+          export DB_SERVER_PUBLIC_KEY="$(docker exec "$MYSQL_SERVICE_ID" cat /var/lib/mysql/public_key.pem)"
+          npm run test:mysql
         env:
-          ATOMY_TEST_MARIADB_URL: mysql://atomy_test:fixture-local-only@127.0.0.1:${{ job.services.mariadb.ports[3306] }}/atomy_test
+          MYSQL_SERVICE_ID: ${{ job.services.mysql.id }}
+          ATOMY_TEST_MYSQL_URL: mysql://atomy_test:fixture-test-only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/atomy_test
       - run: npm run build
       - run: npm audit --audit-level=high
       - shell: bash

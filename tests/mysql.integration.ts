@@ -7,43 +7,57 @@ import test from "node:test";
 import { createConnection } from "mysql2/promise";
 import sharp from "sharp";
 
+import { GET as getMedia } from "@/app/api/media/[id]/route";
 import { GET as getAdmin } from "@/lib/server/admin-route";
 import {
   deleteMedia,
   listMedia,
   loadCms,
-  mediaResponse,
   saveImages,
   saveSeo,
   saveText,
   updateMedia,
   uploadMedia,
 } from "@/lib/server/cms-store";
-import { mariaQuery } from "@/lib/server/database";
+import { closeDatabase, db } from "@/lib/server/database";
+import { mysqlSettings } from "@/lib/server/database-settings";
 import { previewLead } from "@/lib/server/email-content";
 import {
   claimDeliveries,
   completeDelivery,
   saveLead,
 } from "@/lib/server/lead-store";
+import { pruneExpiredRateLimits, scopedLimit } from "@/lib/server/services";
 
-test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async (t) => {
-  const uri = process.env.ATOMY_TEST_MARIADB_URL;
+test("fresh MySQL deployment supports leads, delivery, CMS, and media", async (t) => {
+  t.after(closeDatabase);
+  const uri = process.env.ATOMY_TEST_MYSQL_URL;
   assert.ok(
     uri,
-    "Set ATOMY_TEST_MARIADB_URL to a disposable local MariaDB database",
+    "Set ATOMY_TEST_MYSQL_URL to a disposable local MySQL database",
   );
   const url = new URL(uri);
   assert.equal(url.protocol, "mysql:");
   assert.ok(["localhost", "127.0.0.1"].includes(url.hostname));
   assert.equal(url.pathname, "/atomy_test");
-  t.mock.property(process, "env", { ...process.env, DATABASE_URL: uri });
+  const env = {
+    NODE_ENV: "test",
+    DATABASE_URL: uri,
+    DB_SERVER_PUBLIC_KEY: process.env.DB_SERVER_PUBLIC_KEY,
+    RATE_LIMIT_SALT: "a".repeat(32),
+  } as const;
+  t.mock.property(process, "env", env);
 
-  const bootstrap = await createConnection({ uri, multipleStatements: true });
+  const settings = mysqlSettings(env);
+  assert.ok(settings);
+  const bootstrap = await createConnection({
+    ...settings,
+    multipleStatements: true,
+  });
   try {
     const [existing] = await bootstrap.query("SHOW FULL TABLES");
     assert.deepEqual(existing, [], "Use a fresh, empty atomy_test database");
-    const schema = await readFile("database/schema-mariadb.sql", "utf8");
+    const schema = await readFile("database/schema.sql", "utf8");
     await bootstrap.query(schema);
     await bootstrap.query(schema);
   } finally {
@@ -76,7 +90,7 @@ test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async 
   await completeDelivery(jobs[0]!, { providerMessageId: "fixture-accepted" });
   await completeDelivery(jobs[1]!, { errorCode: "fixture-retry" });
   assert.deepEqual(await claimDeliveries(saved.id, 2), []);
-  const sql = mariaQuery();
+  const sql = db();
   await sql`UPDATE lead_deliveries SET available_at = UTC_TIMESTAMP(3)
     WHERE lead_id = ${saved.id} AND channel = ${jobs[1]!.channel}`;
   const [retried] = await claimDeliveries(saved.id, 2);
@@ -105,20 +119,17 @@ test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async 
   Object.assign(process.env, {
     ADMIN_ENABLED: "true",
     ADMIN_PASSWORD_HASH: verifier.stdout.trim(),
-    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
-    UPSTASH_REDIS_REST_TOKEN: "fixture",
-    RATE_LIMIT_SALT: "fixture",
   });
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async (_url: string, options: RequestInit) =>
-      Response.json(
-        (JSON.parse(String(options.body)) as string[][]).map(([operation]) => ({
-          result: operation === "get" ? null : [119, 120],
-        })),
-      ),
+  const requests = await Promise.all(
+    Array.from({ length: 12 }, () => scopedLimit("registration", "192.0.2.1")),
   );
+  assert.equal(requests.filter(Boolean).length, 5);
+  assert.equal(await scopedLimit("registration", "192.0.2.1"), false);
+  assert.equal(await scopedLimit("registration", "192.0.2.2"), true);
+  await sql`UPDATE request_rate_limits SET hits = JSON_ARRAY(), expires_at = 0`;
+  assert.equal(await scopedLimit("registration", "192.0.2.1"), true);
+  await pruneExpiredRateLimits();
+  assert.equal((await sql`SELECT id FROM request_rate_limits`).length, 1);
   const admin = (query: string) =>
     getAdmin(
       new Request(`http://localhost/atomyadmin?${query}`, {
@@ -164,28 +175,21 @@ test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async 
   );
   const [asset] = await listMedia();
   assert.ok(asset);
-  assert.equal((await mediaResponse(asset.id)).status, 404);
-  const draft = await mediaResponse(asset.id, true);
-  assert.equal(draft.status, 200);
-  assert.equal((await admin(`asset=${asset.id}`)).status, 200);
+  const media = (id: string) =>
+    getMedia(new Request(`http://localhost/api/media/${id}`), {
+      params: Promise.resolve({ id }),
+    });
+  const image = await media(asset.id);
+  assert.equal(image.status, 200);
   assert.equal(
-    (
-      await getAdmin(
-        new Request(`http://localhost/atomyadmin?asset=${asset.id}`),
-      )
-    ).status,
-    401,
-  );
-  assert.match(draft.headers.get("cache-control") ?? "", /no-store/);
-  assert.equal(
-    (await sharp(Buffer.from(await draft.arrayBuffer())).metadata()).format,
+    (await sharp(Buffer.from(await image.arrayBuffer())).metadata()).format,
     "webp",
   );
   await updateMedia(asset.id, "বাংলাদেশ", "renamed.webp");
   await saveSeo("en", "home", { title: "Fixture", additional: {} }, asset.id);
   assert.equal((await loadCms("en")).seo.home?.image?.alt, "বাংলাদেশ");
   assert.equal((await loadCms("en")).seo.home?.settings.title, "Fixture");
-  assert.equal((await mediaResponse(asset.id)).status, 200);
+  assert.equal((await media(asset.id)).status, 200);
   await saveSeo("en", "home", { additional: {} }, "");
   await saveImages({ hero: asset.id });
   assert.equal((await loadCms("en")).images.hero?.filename, "renamed.webp");
@@ -193,7 +197,7 @@ test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async 
     code: "ER_ROW_IS_REFERENCED_2",
   });
   await saveImages({ hero: "" });
-  assert.equal((await mediaResponse(asset.id)).status, 404);
   await deleteMedia(asset.id);
+  assert.equal((await media(asset.id)).status, 404);
   assert.deepEqual(await listMedia(), []);
 });

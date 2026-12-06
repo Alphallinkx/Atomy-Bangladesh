@@ -1,6 +1,5 @@
 import "server-only";
 
-import { neon } from "@neondatabase/serverless";
 import {
   createPool,
   type Pool,
@@ -9,42 +8,28 @@ import {
   type RowDataPacket,
 } from "mysql2/promise";
 
+import { mysqlSettings } from "@/lib/server/database-settings";
+
 type SqlValue = string | number | boolean | Buffer | null;
+let pool: Pool | undefined;
 
-let mariaPool: Pool | undefined;
-
-export function usesMariaDb() {
-  return /^(mysql|mariadb):\/\//i.test(process.env.DATABASE_URL ?? "");
-}
-
-function databaseUrl() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("Database is not configured");
-  return url;
-}
-
-export function postgresDb() {
-  return neon(databaseUrl());
-}
-
-function getMariaPool() {
-  if (mariaPool) return mariaPool;
-  const url = new URL(databaseUrl());
-  mariaPool = createPool({
-    host: url.hostname.replace(/^\[|\]$/g, ""),
-    port: Number(url.port || 3306),
-    user: decodeURIComponent(url.username),
-    password: decodeURIComponent(url.password),
-    database: decodeURIComponent(url.pathname.slice(1)),
+function getPool() {
+  if (pool) return pool;
+  const settings = mysqlSettings();
+  if (!settings) throw new Error("MySQL is not configured");
+  pool = createPool({
+    ...settings,
     charset: "utf8mb4",
     timezone: "Z",
     connectionLimit: 4,
-    connectTimeout: 5000,
+    maxIdle: 1,
+    idleTimeout: 10_000,
+    connectTimeout: 5_000,
   });
-  return mariaPool;
+  return pool;
 }
 
-export function mariaQuery(connection: Pool | PoolConnection = getMariaPool()) {
+export function db(connection: Pool | PoolConnection = getPool()) {
   return async <Result extends QueryResult = RowDataPacket[]>(
     strings: TemplateStringsArray,
     ...values: SqlValue[]
@@ -57,17 +42,13 @@ export function mariaQuery(connection: Pool | PoolConnection = getMariaPool()) {
   };
 }
 
-export function db() {
-  return usesMariaDb() ? mariaQuery() : postgresDb();
-}
-
-export async function mariaTransaction<Result>(
-  work: (sql: ReturnType<typeof mariaQuery>) => Promise<Result>,
+export async function transaction<Result>(
+  work: (sql: ReturnType<typeof db>) => Promise<Result>,
 ) {
-  const connection = await getMariaPool().getConnection();
+  const connection = await getPool().getConnection();
   try {
     await connection.beginTransaction();
-    const result = await work(mariaQuery(connection));
+    const result = await work(db(connection));
     await connection.commit();
     return result;
   } catch (error) {
@@ -82,10 +63,15 @@ export async function mariaTransaction<Result>(
   }
 }
 
+export async function closeDatabase() {
+  await pool?.end();
+  pool = undefined;
+}
+
 export function storedJson<T>(value: unknown): T {
   return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
 
-export function mariaDate(iso: string) {
+export function mysqlDate(iso: string) {
   return iso.slice(0, 23).replace("T", " ");
 }

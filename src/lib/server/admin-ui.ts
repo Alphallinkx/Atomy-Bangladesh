@@ -87,7 +87,7 @@ function mediaSelect(name: string, media: MediaItem[], selected?: string) {
 
 function preview(image?: MediaItem | null) {
   return image
-    ? `<img src="${adminPath}?asset=${escape(image.id)}" alt="${escape(image.alt)}" loading="lazy">`
+    ? `<img src="/api/media/${image.id}" alt="${escape(image.alt)}" loading="lazy">`
     : "";
 }
 

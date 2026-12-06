@@ -1,61 +1,75 @@
-BEGIN;
-
+-- Apply to the selected MySQL 8 database before starting the app.
 CREATE TABLE IF NOT EXISTS leads (
-  id uuid PRIMARY KEY,
-  mobile text NOT NULL UNIQUE CHECK (mobile ~ '^\+8801[3-9][0-9]{8}$'),
-  payload jsonb NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS leads_created_idx ON leads (created_at DESC);
-CREATE INDEX IF NOT EXISTS leads_interest_idx ON leads ((payload->'values'->>'interest'));
-CREATE INDEX IF NOT EXISTS leads_city_idx ON leads ((payload->>'city'));
+  id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+  mobile VARCHAR(16) CHARACTER SET ascii NOT NULL UNIQUE,
+  payload JSON NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+  interest VARCHAR(24) GENERATED ALWAYS AS (JSON_UNQUOTE(JSON_EXTRACT(payload, '$.values.interest'))) STORED,
+  city VARCHAR(120) GENERATED ALWAYS AS (JSON_UNQUOTE(JSON_EXTRACT(payload, '$.city'))) STORED,
+  CONSTRAINT leads_mobile_check CHECK (mobile REGEXP '^[+]8801[3-9][0-9]{8}$'),
+  INDEX leads_created_idx (created_at, id),
+  INDEX leads_interest_idx (interest)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS lead_deliveries (
-  lead_id uuid NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
-  channel text NOT NULL CHECK (channel IN ('admin', 'confirmation', 'meta')),
-  attempts integer NOT NULL DEFAULT 0,
-  available_at timestamptz NOT NULL DEFAULT now(),
-  delivered_at timestamptz,
-  lease_id uuid,
-  error_code text,
-  PRIMARY KEY (lead_id, channel)
-);
+  lead_id CHAR(36) CHARACTER SET ascii NOT NULL,
+  channel VARCHAR(16) CHARACTER SET ascii NOT NULL,
+  attempts INT UNSIGNED NOT NULL DEFAULT 0,
+  available_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+  delivered_at DATETIME(3),
+  lease_id CHAR(36) CHARACTER SET ascii,
+  error_code TEXT,
+  provider_message_id TEXT,
+  PRIMARY KEY (lead_id, channel),
+  CONSTRAINT delivery_channel_check CHECK (channel IN ('admin', 'confirmation', 'meta')),
+  CONSTRAINT delivery_lead_fk FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE,
+  INDEX deliveries_pending_idx (delivered_at, available_at, lead_id, channel),
+  INDEX deliveries_lease_idx (lease_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE lead_deliveries ADD COLUMN IF NOT EXISTS provider_message_id text;
-
-CREATE INDEX IF NOT EXISTS lead_deliveries_pending_idx ON lead_deliveries (available_at) WHERE delivered_at IS NULL;
 CREATE TABLE IF NOT EXISTS media_assets (
-  id uuid PRIMARY KEY,
-  filename text NOT NULL,
-  alt text NOT NULL DEFAULT '',
-  mime_type text NOT NULL CHECK (mime_type = 'image/webp'),
-  width integer NOT NULL CHECK (width > 0),
-  height integer NOT NULL CHECK (height > 0),
-  data bytea NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
+  id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+  filename VARCHAR(180) NOT NULL,
+  alt VARCHAR(500) NOT NULL DEFAULT '',
+  mime_type VARCHAR(16) CHARACTER SET ascii NOT NULL,
+  width INT UNSIGNED NOT NULL,
+  height INT UNSIGNED NOT NULL,
+  data MEDIUMBLOB NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+  CONSTRAINT media_type_check CHECK (mime_type = 'image/webp'),
+  CONSTRAINT media_size_check CHECK (width > 0 AND height > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS content_translations (
-  locale text NOT NULL CHECK (locale IN ('en', 'bn')),
-  field text NOT NULL,
-  value text NOT NULL,
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (locale, field)
-);
+  locale CHAR(2) CHARACTER SET ascii NOT NULL,
+  field VARCHAR(255) CHARACTER SET ascii NOT NULL,
+  value TEXT NOT NULL,
+  updated_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+  PRIMARY KEY (locale, field),
+  CONSTRAINT content_locale_check CHECK (locale IN ('en', 'bn'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS content_images (
-  slot text PRIMARY KEY,
-  media_id uuid NOT NULL REFERENCES media_assets(id) ON DELETE RESTRICT
-);
+  slot VARCHAR(100) CHARACTER SET ascii PRIMARY KEY,
+  media_id CHAR(36) CHARACTER SET ascii NOT NULL,
+  CONSTRAINT content_media_fk FOREIGN KEY (media_id) REFERENCES media_assets(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS seo_pages (
-  locale text NOT NULL CHECK (locale IN ('en', 'bn')),
-  page text NOT NULL CHECK (page IN ('home', 'privacy')),
-  settings jsonb NOT NULL DEFAULT '{}'::jsonb,
-  image_id uuid REFERENCES media_assets(id) ON DELETE RESTRICT,
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (locale, page)
-);
+  locale CHAR(2) CHARACTER SET ascii NOT NULL,
+  page VARCHAR(20) CHARACTER SET ascii NOT NULL,
+  settings JSON NOT NULL,
+  image_id CHAR(36) CHARACTER SET ascii,
+  updated_at DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+  PRIMARY KEY (locale, page),
+  CONSTRAINT seo_locale_check CHECK (locale IN ('en', 'bn')),
+  CONSTRAINT seo_page_check CHECK (page IN ('home', 'privacy')),
+  CONSTRAINT seo_media_fk FOREIGN KEY (image_id) REFERENCES media_assets(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-COMMIT;
+CREATE TABLE IF NOT EXISTS request_rate_limits (
+  id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+  hits JSON NOT NULL,
+  expires_at BIGINT UNSIGNED NOT NULL,
+  INDEX request_rate_limits_expiry_idx (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

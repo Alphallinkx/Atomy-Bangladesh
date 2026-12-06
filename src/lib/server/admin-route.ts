@@ -32,14 +32,13 @@ import {
   listMedia,
   loadCms,
   MediaInputError,
-  mediaResponse,
   saveImages,
   saveSeo,
   saveText,
   updateMedia,
   uploadMedia,
 } from "@/lib/server/cms-store";
-import { db, mariaDate, storedJson, usesMariaDb } from "@/lib/server/database";
+import { db, mysqlDate, storedJson } from "@/lib/server/database";
 import { emailGroups } from "@/lib/server/email-content";
 
 const responseHeaders = {
@@ -80,9 +79,8 @@ async function getLeads(
   cursor?: Pick<Lead, "id" | "registeredAt">,
 ) {
   const sql = db();
-  const cursorDate = cursor ? mariaDate(cursor.registeredAt) : null;
-  const rows = usesMariaDb()
-    ? await sql`
+  const cursorDate = cursor ? mysqlDate(cursor.registeredAt) : null;
+  const rows = await sql`
       SELECT l.payload,
         EXISTS (SELECT 1 FROM lead_deliveries j
           WHERE j.lead_id = l.id AND j.channel = 'admin' AND j.delivered_at IS NOT NULL) AS emailed
@@ -96,20 +94,7 @@ async function getLeads(
         AND (${cursorDate} IS NULL OR (l.created_at, l.id) < (${cursorDate}, ${cursor?.id ?? null}))
       ORDER BY l.created_at DESC, l.id DESC
       LIMIT ${limit} OFFSET ${offset}
-    `
-    : await sql`
-    SELECT l.payload,
-      (SELECT delivered_at IS NOT NULL FROM lead_deliveries j WHERE j.lead_id = l.id AND j.channel = 'admin') AS emailed
-    FROM leads l
-    WHERE (${interest} = '' OR l.payload->'values'->>'interest' = ${interest})
-      AND (${city} = '' OR strpos(lower(l.payload->>'city'), lower(${city})) > 0)
-      AND (${from || null}::date IS NULL OR l.created_at >= (${from || null}::date::timestamp AT TIME ZONE 'Asia/Dhaka'))
-      AND (${to || null}::date IS NULL OR l.created_at < ((${to || null}::date + 1)::timestamp AT TIME ZONE 'Asia/Dhaka'))
-      AND (${cursor?.registeredAt ?? null}::timestamptz IS NULL
-        OR (l.created_at, l.id) < (${cursor?.registeredAt ?? null}::timestamptz, ${cursor?.id ?? null}::uuid))
-    ORDER BY l.created_at DESC, l.id DESC
-    LIMIT ${limit} OFFSET ${offset}
-  `;
+    `;
   return rows.map((row) => ({
     lead: storedJson<Lead>(row.payload),
     emailed: Boolean(row.emailed),
@@ -149,8 +134,6 @@ export async function GET(request: Request) {
   const unauthorized = await authenticate(request);
   if (unauthorized) return unauthorized;
   const query = new URL(request.url).searchParams;
-  const asset = query.get("asset");
-  if (asset !== null) return mediaResponse(asset, true);
   const requestedTab = query.get("tab") || "";
   const tab: AdminTab = Object.hasOwn(tabs, requestedTab)
     ? (requestedTab as AdminTab)
@@ -207,7 +190,7 @@ export async function GET(request: Request) {
           tab,
           tabs[tab],
           "Database unavailable",
-          "<section class='card'>Check DATABASE_URL and import the schema for your database before opening this section.</section>",
+          "<section class='card'>Check your MySQL settings and import database/schema.sql before opening this section.</section>",
         ),
         503,
       );
@@ -390,7 +373,7 @@ export async function GET(request: Request) {
         "leads",
         "Registration leads",
         "Database unavailable",
-        "<section class='card'>Check DATABASE_URL and import the schema for your database.</section>",
+        "<section class='card'>Check your MySQL settings and import database/schema.sql.</section>",
       ),
       503,
     );
@@ -606,12 +589,7 @@ export async function POST(request: Request) {
         headers: responseHeaders,
       });
     const code = (error as { code?: string }).code;
-    if (
-      back.get("tab") === "media" &&
-      (code === "23001" ||
-        code === "23503" ||
-        code === "ER_ROW_IS_REFERENCED_2")
-    ) {
+    if (back.get("tab") === "media" && code === "ER_ROW_IS_REFERENCED_2") {
       back.set("status", "inUse");
       return go(back);
     }

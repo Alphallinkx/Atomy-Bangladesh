@@ -1,15 +1,11 @@
 import { z } from "zod/mini";
 
+import { hasDatabaseSettings, mysqlSettings } from "./database-settings";
 import { emailSettings } from "./email-settings";
 
 const siteOrigin = z.url();
 const id = z.string().check(z.regex(/^\d{1,30}$/));
-
-export function metaTestEventCode(env = process.env) {
-  return env.VERCEL === "1" && env.VERCEL_ENV === "preview"
-    ? env.META_TEST_EVENT_CODE
-    : undefined;
-}
+const gaId = z.string().check(z.regex(/^G-[A-Z0-9]{4,20}$/));
 
 export function validateRuntimeEnvironment(env = process.env) {
   const issues = new Set<string>();
@@ -19,28 +15,13 @@ export function validateRuntimeEnvironment(env = process.env) {
   };
   check("SITE_URL", siteOrigin);
   check("CONTACT_EMAIL", z.email());
-  if (env.DATABASE_URL) {
-    const db = z.url().safeParse(env.DATABASE_URL);
-    if (!db.success) {
-      issues.add("DATABASE_URL");
-    } else {
-      const url = new URL(db.data);
-      if (url.protocol === "mysql:" || url.protocol === "mariadb:") {
-        if (
-          !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
-          !url.username ||
-          !url.password ||
-          !/^\/[^/]+$/.test(url.pathname) ||
-          url.hash ||
-          url.search
-        )
-          issues.add("DATABASE_URL (local MariaDB)");
-      } else if (!["postgres:", "postgresql:"].includes(url.protocol)) {
-        issues.add("DATABASE_URL");
-      }
-    }
-  }
-  check("UPSTASH_REDIS_REST_URL", z.url());
+  if (
+    (env.NODE_ENV === "production" || hasDatabaseSettings(env)) &&
+    !mysqlSettings(env)
+  )
+    issues.add(
+      "MySQL settings (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME or DATABASE_URL)",
+    );
   check("EMAIL_PROVIDER", z.enum(["namecheap", "resend"]));
   check("ADMIN_ENABLED", z.enum(["true", "false"]));
   check("CSP_MODE", z.enum(["report-only", "enforce"]));
@@ -48,6 +29,8 @@ export function validateRuntimeEnvironment(env = process.env) {
   check("SMTP_PORT", z.enum(["465", "587"]));
   check("META_PIXEL_ID", id);
   check("NEXT_PUBLIC_META_PIXEL_ID", id);
+  check("GA4_ID", gaId);
+  check("NEXT_PUBLIC_GA4_ID", gaId);
   check("META_GRAPH_VERSION", z.string().check(z.regex(/^v\d+\.\d+$/)));
   if (env.LAUNCH_DATE && !Number.isFinite(Date.parse(env.LAUNCH_DATE)))
     issues.add("LAUNCH_DATE");
@@ -66,11 +49,8 @@ export function validateRuntimeEnvironment(env = process.env) {
   if (env.NODE_ENV === "production") {
     for (const key of [
       "SITE_URL",
-      "DATABASE_URL",
       "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
       "TURNSTILE_SECRET_KEY",
-      "UPSTASH_REDIS_REST_URL",
-      "UPSTASH_REDIS_REST_TOKEN",
       "RATE_LIMIT_SALT",
       "CRON_SECRET",
     ])
@@ -86,22 +66,9 @@ export function validateRuntimeEnvironment(env = process.env) {
       issues.add("ADMIN_PASSWORD_HASH");
     if (env.ADMIN_PASSWORD)
       issues.add("ADMIN_PASSWORD (use ADMIN_PASSWORD_HASH)");
-    if (env.META_TEST_EVENT_CODE && !metaTestEventCode(env))
+    if (env.VERCEL_ENV === "production" && env.META_TEST_EVENT_CODE)
       issues.add("META_TEST_EVENT_CODE (preview only)");
   }
   if (issues.size)
     throw new Error(`Invalid deployment settings: ${[...issues].join(", ")}`);
-}
-
-export function validateServerStartup() {
-  try {
-    validateRuntimeEnvironment();
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production" || process.env.VERCEL === "1")
-      throw error;
-
-    // Standalone skips next.config.ts and may log instrumentation errors without exiting.
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
 }

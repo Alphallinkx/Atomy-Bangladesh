@@ -4,12 +4,7 @@ import { argon2, createHash, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 import { site } from "@/config/site";
-import {
-  adminLoginLocked,
-  recordAdminLoginFailure,
-  requestIp,
-  scopedLimit,
-} from "@/lib/server/services";
+import { requestIp, scopedLimit } from "@/lib/server/services";
 
 const derive = promisify(argon2);
 export const hosted = () =>
@@ -26,7 +21,6 @@ export async function authorizeAdmin(request: Request) {
   if (!credential) return 401;
   try {
     if (!(await scopedLimit("admin", requestIp(request.headers)))) return 429;
-    if (await adminLoginLocked()) return 429;
   } catch {
     return 503;
   }
@@ -61,10 +55,5 @@ export async function authorizeAdmin(request: Request) {
     memory: 19456,
     passes: 2,
   });
-  if (timingSafeEqual(key, expected) && validUser) return 200;
-  try {
-    return (await recordAdminLoginFailure()) ? 429 : 401;
-  } catch {
-    return 503;
-  }
+  return timingSafeEqual(key, expected) && validUser ? 200 : 401;
 }

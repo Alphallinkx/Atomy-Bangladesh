@@ -1,7 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { processDeliveries } from "@/lib/server/delivery";
-import { requestIp, scopedLimit } from "@/lib/server/services";
+import {
+  pruneExpiredRateLimits,
+  requestIp,
+  scopedLimit,
+} from "@/lib/server/services";
 
 export const maxDuration = 60;
 
@@ -28,6 +32,9 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "no-store" },
     });
   }
+  await pruneExpiredRateLimits().catch(() =>
+    console.error("Rate limit cleanup failed"),
+  );
   try {
     return Response.json(await processDeliveries(null, 40), {
       headers: { "Cache-Control": "no-store" },
