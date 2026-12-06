@@ -7,15 +7,24 @@
   },
   "scripts": {
     "dev": "next dev --turbopack --hostname 127.0.0.1",
+<<<<<<< HEAD
+<<<<<<< HEAD
     "build": "next build --turbopack && node scripts/prepare-deploy.mjs",
     "package:stellar": "ATOMY_STELLAR_BUILD=1 npm run build && node scripts/package-stellar.mjs",
     "start": "node .next/standalone/server.js",
+=======
+    "build": "next build --webpack",
+    "start": "next start",
+>>>>>>> parent of 71cba3a (commit)
+=======
+    "build": "next build --webpack",
+    "start": "next start",
+>>>>>>> parent of 71cba3a (commit)
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --import ./tests/register-server-only.mjs --import tsx --test tests/*.test.ts",
-    "test:mariadb": "node --import ./tests/register-server-only.mjs --import tsx --test --test-force-exit tests/mariadb.integration.ts",
     "email:dev": "email dev --dir src/emails --port 3001",
     "lint:fix": "eslint . --fix",
     "analyze": "npm run build && node scripts/analyze-bundles.mjs",
@@ -33,7 +42,6 @@
     "lenis": "^1.3.29",
     "lucide-react": "^1.81.0",
     "motion": "^14.14.0",
-    "mysql2": "^3.26.0",
     "next": "^16.4.6",
     "next-intl": "^4.16.2",
     "nodemailer": "^10.6.1",

@@ -5,8 +5,16 @@ import { setTimeout as delay } from "node:timers/promises";
 import { localeUrl } from "@/config/site";
 import { applyContent } from "@/content/cms-model";
 import type { Lead } from "@/features/registration/lead";
+<<<<<<< HEAD
+<<<<<<< HEAD
 import { loadCmsText } from "@/lib/server/cms-text";
 import { metaTestEventCode } from "@/lib/server/env";
+=======
+import { loadCms } from "@/lib/server/cms-store";
+>>>>>>> parent of 71cba3a (commit)
+=======
+import { loadCms } from "@/lib/server/cms-store";
+>>>>>>> parent of 71cba3a (commit)
 import { claimDeliveries, completeDelivery } from "@/lib/server/lead-store";
 import {
   type DeliveryOutcome,
@@ -32,7 +40,6 @@ async function reportMeta(lead: Lead) {
     throw new Error("Invalid Meta configuration");
   const fbclid = lead.metadata.campaign.fbclid;
   const eventTime = Math.floor(Date.parse(lead.registeredAt) / 1000);
-  const testEventCode = metaTestEventCode();
   const response = await fetch(
     `https://graph.facebook.com/${version}/${metaPixel()}/events`,
     {
@@ -60,7 +67,9 @@ async function reportMeta(lead: Lead) {
             },
           },
         ],
-        ...(testEventCode ? { test_event_code: testEventCode } : {}),
+        ...(process.env.META_TEST_EVENT_CODE
+          ? { test_event_code: process.env.META_TEST_EVENT_CODE }
+          : {}),
       }),
       signal: AbortSignal.timeout(8000),
       cache: "no-store",

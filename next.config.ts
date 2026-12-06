@@ -5,13 +5,11 @@ import createNextIntlPlugin from "next-intl/plugin";
 import { validateRuntimeEnvironment } from "./src/lib/server/env";
 
 const config: NextConfig = {
-  ...(process.env.VERCEL === "1" ? {} : { output: "standalone" }),
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   reactStrictMode: true,
   experimental: {
     serverActions: { bodySizeLimit: "64kb" },
-    turbopackFileSystemCacheForBuild: process.env.VERCEL === "1",
   },
   logging: { serverFunctions: false },
   devIndicators: false,
@@ -20,11 +18,6 @@ const config: NextConfig = {
   images: {
     unoptimized: process.env.ATOMY_STELLAR_BUILD === "1",
     formats: ["image/avif", "image/webp"],
-    localPatterns: [
-      { pathname: "/_next/static/media/**", search: "" },
-      { pathname: "/images/**", search: "" },
-      { pathname: "/whatsapp-mark.svg", search: "" },
-    ],
     remotePatterns: [],
     dangerouslyAllowSVG: false,
   },
@@ -44,7 +37,7 @@ const config: NextConfig = {
           { key: "X-DNS-Prefetch-Control", value: "off" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-          ...(process.env.NODE_ENV === "production"
+          ...(process.env.SITE_URL?.startsWith("https://")
             ? [
                 {
                   key: "Strict-Transport-Security",

@@ -7,10 +7,7 @@ import { neonConfig } from "@neondatabase/serverless";
 
 import { submissionSchema } from "@/features/registration/registration-schema";
 import { authorizeAdmin } from "@/lib/server/admin-auth";
-import {
-  metaTestEventCode,
-  validateRuntimeEnvironment,
-} from "@/lib/server/env";
+import { validateRuntimeEnvironment } from "@/lib/server/env";
 import { requestIp, scopedLimit } from "@/lib/server/services";
 
 import { fakeInput } from "./test-data";
@@ -76,6 +73,8 @@ test("registration fails closed when Redis is missing", async (t) => {
   await assert.rejects(scopedLimit("registration", ""), /not configured/);
 });
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 test("Meta test event codes are accepted only on Vercel preview deployments", () => {
   const env = {
     NODE_ENV: "production" as const,
@@ -94,6 +93,11 @@ test("Meta test event codes are accepted only on Vercel preview deployments", ()
 });
 
 test("admin verifies the database hash and enforces the login cooldown", async (t) => {
+=======
+=======
+>>>>>>> parent of 71cba3a (commit)
+test("admin verifies Argon2id Basic credentials without a plaintext setting", async (t) => {
+>>>>>>> parent of 71cba3a (commit)
   const password = randomBytes(24).toString("base64url");
   const derived = spawnSync(
     process.execPath,
@@ -111,9 +115,9 @@ test("admin verifies the database hash and enforces the login cooldown", async (
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "fixture",
     RATE_LIMIT_SALT: "fixture",
-    TRUSTED_PROXY_HEADER: "x-real-ip",
-    VERCEL: undefined,
+<<<<<<< HEAD
   });
+<<<<<<< HEAD
   const originalFetch = neonConfig.fetchFunction;
   let accountExists = true;
   neonConfig.fetchFunction = async (_url: string, options?: RequestInit) => {
@@ -144,17 +148,27 @@ test("admin verifies the database hash and enforces the login cooldown", async (
         }),
       );
     },
+=======
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ result: [119, 120] }]),
+>>>>>>> parent of 71cba3a (commit)
+=======
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ result: [119, 120] }]),
+>>>>>>> parent of 71cba3a (commit)
   );
-  const request = (user: string, secret: string, ip = "192.0.2.1") =>
+  const request = (user: string, secret: string) =>
     new Request("http://localhost/atomyadmin", {
       headers: {
         Authorization: `Basic ${Buffer.from(`${user}:${secret}`).toString("base64")}`,
-        "x-real-ip": ip,
       },
     });
   assert.equal(await authorizeAdmin(request("admin", password)), 200);
   assert.equal(await authorizeAdmin(request("unexpected", password)), 401);
   assert.equal(await authorizeAdmin(request("admin", "incorrect")), 401);
+<<<<<<< HEAD
+<<<<<<< HEAD
   for (let i = 3; i <= 10; i++) {
     assert.equal(
       await authorizeAdmin(request("admin", "incorrect", `192.0.2.${i}`)),
@@ -168,4 +182,8 @@ test("admin verifies the database hash and enforces the login cooldown", async (
   assert.equal(await authorizeAdmin(request("admin", password)), 503);
   accountExists = true;
   assert.equal(await authorizeAdmin(request("admin", password)), 200);
+=======
+>>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of 71cba3a (commit)
 });

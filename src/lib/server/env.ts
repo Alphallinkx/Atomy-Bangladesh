@@ -4,6 +4,8 @@ import { emailSettings } from "./email-settings";
 
 const siteOrigin = z.url();
 const id = z.string().check(z.regex(/^\d{1,30}$/));
+<<<<<<< HEAD
+<<<<<<< HEAD
 
 export function usesMariaDb(url = process.env.DATABASE_URL ?? "") {
   return /^(mysql|mariadb):\/\//i.test(url);
@@ -14,6 +16,12 @@ export function metaTestEventCode(env = process.env) {
     ? env.META_TEST_EVENT_CODE
     : undefined;
 }
+=======
+const gaId = z.string().check(z.regex(/^G-[A-Z0-9]{4,20}$/));
+>>>>>>> parent of 71cba3a (commit)
+=======
+const gaId = z.string().check(z.regex(/^G-[A-Z0-9]{4,20}$/));
+>>>>>>> parent of 71cba3a (commit)
 
 export function validateRuntimeEnvironment(env = process.env) {
   const issues = new Set<string>();
@@ -23,6 +31,8 @@ export function validateRuntimeEnvironment(env = process.env) {
   };
   check("SITE_URL", siteOrigin);
   check("CONTACT_EMAIL", z.email());
+<<<<<<< HEAD
+<<<<<<< HEAD
   if (env.DATABASE_URL) {
     const db = z.url().safeParse(env.DATABASE_URL);
     if (!db.success) {
@@ -46,6 +56,12 @@ export function validateRuntimeEnvironment(env = process.env) {
   }
   const onMariaDb = usesMariaDb(env.DATABASE_URL ?? "");
   if (!onMariaDb) check("UPSTASH_REDIS_REST_URL", z.url());
+=======
+=======
+>>>>>>> parent of 71cba3a (commit)
+  check("DATABASE_URL", z.url());
+  check("UPSTASH_REDIS_REST_URL", z.url());
+>>>>>>> parent of 71cba3a (commit)
   check("EMAIL_PROVIDER", z.enum(["namecheap", "resend"]));
   check("ADMIN_ENABLED", z.enum(["true", "false"]));
   check("CSP_MODE", z.enum(["report-only", "enforce"]));
@@ -53,6 +69,8 @@ export function validateRuntimeEnvironment(env = process.env) {
   check("SMTP_PORT", z.enum(["465", "587"]));
   check("META_PIXEL_ID", id);
   check("NEXT_PUBLIC_META_PIXEL_ID", id);
+  check("GA4_ID", gaId);
+  check("NEXT_PUBLIC_GA4_ID", gaId);
   check("META_GRAPH_VERSION", z.string().check(z.regex(/^v\d+\.\d+$/)));
   if (env.LAUNCH_DATE && !Number.isFinite(Date.parse(env.LAUNCH_DATE)))
     issues.add("LAUNCH_DATE");
@@ -85,26 +103,27 @@ export function validateRuntimeEnvironment(env = process.env) {
       if ((env.CRON_SECRET?.length ?? 0) < 32) issues.add("CRON_SECRET");
     }
     if (!emailSettings(env)) issues.add("EMAIL_PROVIDER settings");
+<<<<<<< HEAD
     if (env.ADMIN_PASSWORD || env.ADMIN_PASSWORD_HASH)
       issues.add(
         "Remove ADMIN_PASSWORD and ADMIN_PASSWORD_HASH after provisioning admin_accounts",
       );
     if (env.META_TEST_EVENT_CODE && !metaTestEventCode(env))
+=======
+    if (
+      env.ADMIN_ENABLED === "true" &&
+      !/^[\w-]{22}\.[\w-]{43}$/.test(env.ADMIN_PASSWORD_HASH || "")
+    )
+      issues.add("ADMIN_PASSWORD_HASH");
+    if (env.ADMIN_PASSWORD)
+      issues.add("ADMIN_PASSWORD (use ADMIN_PASSWORD_HASH)");
+    if (env.VERCEL_ENV === "production" && env.META_TEST_EVENT_CODE)
+<<<<<<< HEAD
+>>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of 71cba3a (commit)
       issues.add("META_TEST_EVENT_CODE (preview only)");
   }
   if (issues.size)
     throw new Error(`Invalid deployment settings: ${[...issues].join(", ")}`);
-}
-
-export function validateServerStartup() {
-  try {
-    validateRuntimeEnvironment();
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production" || process.env.VERCEL === "1")
-      throw error;
-
-    // Standalone skips next.config.ts and may log instrumentation errors without exiting.
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  }
 }

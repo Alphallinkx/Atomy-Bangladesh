@@ -16,6 +16,8 @@ npm start
 
 Set the environment in your host dashboard before building and starting the application. Production startup requires the HTTPS site origin and all registration and delivery services.
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 | Configuration                                | Variables                                                                                                                                      |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Canonical site origin                        | `SITE_URL`                                                                                                                                     |
@@ -29,13 +31,41 @@ Set the environment in your host dashboard before building and starting the appl
 | Optional site content                        | `LAUNCH_DATE`, `WHATSAPP_CONTACT`                                                                                                              |
 | Optional conversion reporting                | `META_PIXEL_ID` or `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, Vercel Preview only `META_TEST_EVENT_CODE`            |
 | Optional proxy and CSP                       | `TRUSTED_PROXY_HEADER`, `CSP_MODE`                                                                                                             |
+=======
+=======
+>>>>>>> parent of 71cba3a (commit)
+| Configuration                 | Variables                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canonical site origin         | `SITE_URL`                                                                                                                                                     |
+| Neon                          | `DATABASE_URL`                                                                                                                                                 |
+| Turnstile                     | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, optional `TURNSTILE_HOSTNAMES`                                                                       |
+| Upstash                       | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT`                                                                                        |
+| Delivery jobs                 | `CRON_SECRET`                                                                                                                                                  |
+| Namecheap SMTP                | `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` or `SMTP_PASSWORD`, optional `FROM_EMAIL`, `ADMIN_EMAIL`, `CONTACT_EMAIL`                 |
+| Resend alternative            | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `FROM_EMAIL`, optional `ADMIN_EMAIL`, `CONTACT_EMAIL`                                                                      |
+| Optional admin                | `ADMIN_ENABLED`, `ADMIN_PASSWORD_HASH`                                                                                                                         |
+| Optional site content         | `LAUNCH_DATE`, `WHATSAPP_CONTACT`                                                                                                                              |
+| Optional conversion reporting | `META_PIXEL_ID` or `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN`, `META_GRAPH_VERSION`, `GA4_ID` or `NEXT_PUBLIC_GA4_ID`, preview-only `META_TEST_EVENT_CODE` |
+| Optional proxy and CSP        | `TRUSTED_PROXY_HEADER`, `CSP_MODE`                                                                                                                             |
+<<<<<<< HEAD
+>>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of 71cba3a (commit)
 
 ## Vercel
 
-1. Create separate production and preview Neon branches, least-privilege role credentials, Upstash databases or isolated test projects, Turnstile widgets or allowlisted hosts, and delivery recipients. Apply [schema.sql](../database/schema.sql) as the schema owner. Provision the restricted application role described below. Keep ownership, DDL, and provider administration with separate credentials.
+1. Create separate production and preview Neon branches, least-privilege role credentials, Upstash databases or isolated test projects, Turnstile widgets or allowlisted hosts, and delivery recipients. Apply [schema.sql](../database/schema.sql) as the schema owner. Give the application role only row access needed for the existing queries. Keep ownership, DDL, and provider administration with separate credentials.
 2. Use the branch deployment as a preview. Set `SITE_URL` to its exact HTTPS origin for that environment. Set the values in the table through Vercel settings. Use the Node 24 runtime family and verify the actual deployed patch version. The build installs with `npm ci` and runs `npm run build`.
+<<<<<<< HEAD
+<<<<<<< HEAD
 3. Set a canonical production domain at the edge. Redirect alternate hosts and HTTP to that host over HTTPS. Production builds emit HSTS with subdomains and preload. Confirm all covered subdomains are on HTTPS before enabling the domain. Sending a preload directive does not submit the domain to a preload list.
 4. Seed the database-backed [admin account](#provision-or-reset-the-admin-account) before enabling the portal. On PostgreSQL, pass `--postgres-sql` to the generator and apply the resulting statement as the database owner.
+=======
+=======
+>>>>>>> parent of 71cba3a (commit)
+3. Set a canonical production domain at the edge. Redirect alternate hosts and HTTP to that host over HTTPS. HSTS with subdomains and preload is emitted for HTTPS-configured builds. Confirm all covered subdomains are on HTTPS before enabling the domain. Sending a preload directive does not submit the domain to a preload list.
+4. Keep the admin disabled until the production verifier is installed. Generate the verifier via `node scripts/hash-admin-password.mjs` using private stdin and a private output destination. Store it as `ADMIN_PASSWORD_HASH` in the host dashboard, then enable admin. Never distribute the password or verifier in a commit, browser build or log.
+>>>>>>> parent of 71cba3a (commit)
 5. Start the hosted preview with `CSP_MODE=report-only`. Check the browser policy log with real Turnstile, opted-in analytics if enabled, and the video. Switch to enforcement and retest using the same origins. The repository defaults to enforcement after local policy and hydration testing.
 6. Confirm the cron schedule is supported by your plan. Vercel sends the bearer token from the configured `CRON_SECRET`. For Namecheap cPanel Email, use the secure outgoing host from **Email Accounts → Connect Devices**, port 465, the full mailbox address and its mailbox password. Set `ADMIN_EMAIL` explicitly to replace an older recipient override.
 7. Verify the canonical and both locales, admin access/noindex, public media, registration and deliberate failure handling, lead details, inbox delivery, and privacy disclosures. Check Chrome CSP events and provider error dashboards. Confirm the published support inbox is monitored before relying on security.txt.
@@ -44,6 +74,8 @@ Set the environment in your host dashboard before building and starting the appl
 
 Check the exact Node.js version in cPanel under **Setup Node.js App**. The app requires Node.js `>=24.22.3 <25`, while [Namecheap's shared hosting software list](https://www.namecheap.com/support/knowledgebase/article.aspx/129/22/what-version-of-the-software-is-used-on-your-servers/) lists Node.js 24.13. Confirm the version available on your account before choosing Stellar for the app runtime. Namecheap cPanel Email can provide SMTP when the application runs on a separate host.
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 1. In **cPanel → Database Wizard**, create a MariaDB database. Copy its full prefixed name and create a dedicated application user. [Namecheap’s database setup instructions](https://www.namecheap.com/support/knowledgebase/article/9363/2180/how-to-create-and-maintain-databases-in-cpanel/)
 2. In **phpMyAdmin**, select that database and import [schema-mariadb.sql](../database/schema-mariadb.sql). Use the cPanel database owner or a separate migration user for the import. Give the application user `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on this database and keep schema privileges with the migration user.
 3. In **Setup Node.js App**, set `DATABASE_URL` to `mysql://CPANEL_USER:ENCODED_PASSWORD@localhost:3306/CPANEL_DATABASE`. Use the prefixed names shown by cPanel and percent-encode reserved characters in the password. The MariaDB connection is local to the app server. Keep [the remaining production settings](#runtime-and-configuration) in the host dashboard.
@@ -112,9 +144,13 @@ tar -czf .next/atomy-deploy.tar.gz -C .next/standalone .
 
 Extract the archive into the app directory with hidden files enabled. The included `.next` directory contains the application routes and assets. Set the production environment on the host and start `server.js` with Node from the extracted directory. For compatible cPanel hosting, select `server.js` as the application startup file. The archive includes the runtime dependencies, so the extracted release can start without another install.
 
+=======
+>>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of 71cba3a (commit)
 ## Node / VPS
 
-Use a patched Node 24 runtime managed by the system service supervisor. Run `node server.js` from the extracted release, or use `npm start` from the source checkout after building. Run the origin behind a managed HTTPS CDN or ingress. Firewall direct origin access. If the ingress overwrites `x-real-ip`, enable `TRUSTED_PROXY_HEADER=x-real-ip`; otherwise rate limits share one safe fallback bucket. Have your scheduler send the bearer header to the configured canonical delivery endpoint. Keep credentials in protected service configuration.
+Use a patched Node 24 runtime managed by the system service supervisor and run `npm ci`, `npm run build`, and `npm start` from the same release directory with the same scoped environment. Run the origin behind a managed HTTPS CDN or ingress. Firewall direct origin access. If the ingress overwrites `x-real-ip`, enable `TRUSTED_PROXY_HEADER=x-real-ip`; otherwise rate limits share one safe fallback bucket. Have your scheduler send the bearer header to the configured canonical delivery endpoint. Keep credentials in protected service configuration.
 
 ## Rollback and monitoring
 

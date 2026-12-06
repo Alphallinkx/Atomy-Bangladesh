@@ -4,6 +4,8 @@ import { campaignFields } from "@/features/registration/registration-fields";
 import type { Tracking } from "@/features/registration/registration-schema";
 import type { Locale } from "@/i18n/routing";
 
+export type TrackingIds = { meta: string; ga: string };
+
 export function campaignData(locale: Locale): Tracking {
   const query = new URLSearchParams(window.location.search);
   const campaign: Tracking["campaign"] = {};

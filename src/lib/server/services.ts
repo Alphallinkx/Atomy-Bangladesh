@@ -43,7 +43,7 @@ const policies = { registration: 5, admin: 120, media: 240, cron: 20 } as const;
 type Scope = keyof typeof policies;
 const clients = new Map<Scope, Ratelimit>();
 
-function rateLimitSettings() {
+export async function scopedLimit(scope: Scope, ip: string) {
   const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, RATE_LIMIT_SALT } =
     process.env;
   if (
@@ -53,6 +53,8 @@ function rateLimitSettings() {
   ) {
     throw new Error("Rate limit service is not configured");
   }
+<<<<<<< HEAD
+<<<<<<< HEAD
   return {
     url: UPSTASH_REDIS_REST_URL,
     token: UPSTASH_REDIS_REST_TOKEN,
@@ -63,17 +65,24 @@ function rateLimitSettings() {
 export async function scopedLimit(scope: Scope, ip: string) {
   if (usesMariaDb()) return mariaRateAllowed(scope, ip, policies[scope]);
   const { url, token, salt } = rateLimitSettings();
+=======
+>>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of 71cba3a (commit)
   let limiter = clients.get(scope);
   if (!limiter) {
     limiter = new Ratelimit({
-      redis: new Redis({ url, token }),
+      redis: new Redis({
+        url: UPSTASH_REDIS_REST_URL,
+        token: UPSTASH_REDIS_REST_TOKEN,
+      }),
       limiter: Ratelimit.slidingWindow(policies[scope], "10 m"),
       prefix: `atomy:${scope}`,
       timeout: 2500,
     });
     clients.set(scope, limiter);
   }
-  const id = createHmac("sha256", salt)
+  const id = createHmac("sha256", RATE_LIMIT_SALT)
     .update(ip || "unavailable")
     .digest("hex");
   const result = await limiter.limit(id);
@@ -82,6 +91,8 @@ export async function scopedLimit(scope: Scope, ip: string) {
   return result.success;
 }
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 const adminFailureKey = "atomy:admin:login-failures";
 const adminFailureLimit = 10;
 const adminCooldownSeconds = 600;
@@ -116,6 +127,10 @@ export async function recordAdminLoginFailure() {
   return failures >= adminFailureLimit;
 }
 
+=======
+>>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of 71cba3a (commit)
 export const rateAllowed = (ip: string) => scopedLimit("registration", ip);
 
 export async function verifyChallenge(token: string, ip: string) {
