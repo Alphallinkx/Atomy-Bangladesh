@@ -1,7 +1,5 @@
 import type { Locale } from "@/i18n/routing";
 
-export const adminPath = "/atomyadmin";
-
 export const site = {
   name: "Atomy Bangladesh",
   url: new URL(process.env.SITE_URL || "http://localhost:3000"),

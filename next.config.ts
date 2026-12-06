@@ -1,8 +1,5 @@
 import type { NextConfig } from "next";
-import { PHASE_PRODUCTION_SERVER } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
-
-import { validateRuntimeEnvironment } from "./src/lib/server/env";
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -56,7 +53,4 @@ const config: NextConfig = {
   },
 };
 
-export default function nextConfig(phase: string): NextConfig {
-  if (phase === PHASE_PRODUCTION_SERVER) validateRuntimeEnvironment();
-  return createNextIntlPlugin("./src/i18n/request.ts")(config);
-}
+export default createNextIntlPlugin("./src/i18n/request.ts")(config);

@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 
-import { adminPath } from "@/config/site";
 import { routing } from "@/i18n/routing";
 
 const intl = createMiddleware(routing);
@@ -12,19 +11,9 @@ const probe =
 
 export default function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (
-    path.length > 2048 ||
-    probe.test(path) ||
-    path === "/admin" ||
-    path.startsWith("/admin/")
-  )
+  if (path.length > 2048 || probe.test(path))
     return new NextResponse(null, { status: 404 });
-  if (
-    path === adminPath ||
-    path.startsWith(`${adminPath}/`) ||
-    /^\/api(?:\/|$)/.test(path) ||
-    path.includes(".")
-  )
+  if (/^\/(?:api|admin)(?:\/|$)/.test(path) || path.includes("."))
     return NextResponse.next();
   if (process.env.NODE_ENV === "development") return intl(request);
 

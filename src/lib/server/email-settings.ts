@@ -1,6 +1,8 @@
+import "server-only";
+
 import { z } from "zod/mini";
 
-const defaultAdminEmail = "support@atomydiamonds.com";
+const defaultAdminEmail = "ahmadmanan404@gmail.com";
 const address = z.email();
 
 export function adminRecipients(value = process.env.ADMIN_EMAIL) {
@@ -11,22 +13,22 @@ export function adminRecipients(value = process.env.ADMIN_EMAIL) {
   return [...new Set(recipients)];
 }
 
-export function emailSettings(env = process.env) {
-  const recipients = adminRecipients(env.ADMIN_EMAIL ?? "");
+export function emailSettings() {
+  const recipients = adminRecipients();
   if (
     !recipients.length ||
     recipients.some((email) => !address.safeParse(email).success)
   )
     return null;
-  const contact = env.CONTACT_EMAIL?.trim() || undefined;
-  const from = env.FROM_EMAIL?.trim();
-  const user = env.SMTP_USER?.trim();
+  const contact = process.env.CONTACT_EMAIL?.trim() || undefined;
+  const from = process.env.FROM_EMAIL?.trim();
+  const user = process.env.SMTP_USER?.trim();
   const provider =
-    env.EMAIL_PROVIDER?.trim() || (user ? "namecheap" : "resend");
+    process.env.EMAIL_PROVIDER?.trim() || (user ? "namecheap" : "resend");
 
   if (provider === "namecheap") {
-    const pass = env.SMTP_PASS || env.SMTP_PASSWORD;
-    const port = Number(env.SMTP_PORT?.trim() || 465);
+    const pass = process.env.SMTP_PASS || process.env.SMTP_PASSWORD;
+    const port = Number(process.env.SMTP_PORT?.trim() || 465);
     if (
       !user ||
       !address.safeParse(user).success ||
@@ -40,7 +42,7 @@ export function emailSettings(env = process.env) {
       recipients,
       contact,
       smtp: {
-        host: env.SMTP_HOST?.trim() || "mail.privateemail.com",
+        host: process.env.SMTP_HOST?.trim() || "mail.privateemail.com",
         port,
         secure: port === 465,
         requireTLS: port === 587,
@@ -49,7 +51,7 @@ export function emailSettings(env = process.env) {
     } as const;
   }
 
-  const apiKey = env.RESEND_API_KEY?.trim();
+  const apiKey = process.env.RESEND_API_KEY?.trim();
   if (provider !== "resend" || !apiKey || !from) return null;
   return { provider, apiKey, from, recipients, contact } as const;
 }

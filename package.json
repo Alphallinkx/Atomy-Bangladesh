@@ -6,6 +6,7 @@
     "node": ">=24.22.3 <25"
   },
   "scripts": {
+<<<<<<< HEAD
     "dev": "next dev --turbopack --hostname 127.0.0.1",
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -13,6 +14,9 @@
     "package:stellar": "ATOMY_STELLAR_BUILD=1 npm run build && node scripts/package-stellar.mjs",
     "start": "node .next/standalone/server.js",
 =======
+=======
+    "dev": "next dev",
+>>>>>>> parent of c372b7e (before production commit)
     "build": "next build --webpack",
     "start": "next start",
 >>>>>>> parent of 71cba3a (commit)
@@ -26,6 +30,7 @@
     "format:check": "prettier --check .",
     "test": "node --import ./tests/register-server-only.mjs --import tsx --test tests/*.test.ts",
     "email:dev": "email dev --dir src/emails --port 3001",
+    "dev:local": "node database/dev-local.mjs",
     "lint:fix": "eslint . --fix",
     "analyze": "npm run build && node scripts/analyze-bundles.mjs",
     "prepare": "husky"
@@ -56,6 +61,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
     "@react-email/ui": "6.11.17",
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",

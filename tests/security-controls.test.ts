@@ -7,7 +7,6 @@ import { neonConfig } from "@neondatabase/serverless";
 
 import { submissionSchema } from "@/features/registration/registration-schema";
 import { authorizeAdmin } from "@/lib/server/admin-auth";
-import { validateRuntimeEnvironment } from "@/lib/server/env";
 import { requestIp, scopedLimit } from "@/lib/server/services";
 
 import { fakeInput } from "./test-data";
@@ -25,14 +24,16 @@ test("registration accepts valid input and rejects invalid or oversized fields",
   }
 });
 
-test("standalone registration ignores untrusted IP headers", (t) => {
-  t.mock.property(process, "env", { NODE_ENV: "test" });
+test("standalone registration has one shared limit for untrusted IP headers", async () => {
   for (let i = 0; i < 20; i++) {
     const headers = new Headers({ "x-forwarded-for": `192.0.2.${i + 1}` });
-    assert.equal(requestIp(headers), "");
+    const ip = requestIp(headers);
+    assert.equal(ip, "");
+    assert.equal(await scopedLimit("registration", ip), i < 5);
   }
 });
 
+<<<<<<< HEAD
 test("production rejects missing configuration and localhost", () => {
   assert.throws(
     () =>
@@ -96,6 +97,8 @@ test("admin verifies the database hash and enforces the login cooldown", async (
 =======
 =======
 >>>>>>> parent of 71cba3a (commit)
+=======
+>>>>>>> parent of c372b7e (before production commit)
 test("admin verifies Argon2id Basic credentials without a plaintext setting", async (t) => {
 >>>>>>> parent of 71cba3a (commit)
   const password = randomBytes(24).toString("base64url");
@@ -111,6 +114,7 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
   t.mock.property(process, "env", {
     ...process.env,
     ADMIN_ENABLED: "true",
+<<<<<<< HEAD
     DATABASE_URL: "postgresql://fixture:fixture@database.example.test/atomy",
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "fixture",
@@ -158,8 +162,13 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
     Response.json([{ result: [119, 120] }]),
 >>>>>>> parent of 71cba3a (commit)
   );
+=======
+    ADMIN_PASSWORD: undefined,
+    ADMIN_PASSWORD_HASH: derived.stdout.trim(),
+  });
+>>>>>>> parent of c372b7e (before production commit)
   const request = (user: string, secret: string) =>
-    new Request("http://localhost/atomyadmin", {
+    new Request("http://localhost/admin", {
       headers: {
         Authorization: `Basic ${Buffer.from(`${user}:${secret}`).toString("base64")}`,
       },

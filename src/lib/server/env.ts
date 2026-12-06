@@ -1,6 +1,8 @@
+import "server-only";
+
 import { z } from "zod/mini";
 
-import { emailSettings } from "./email-settings";
+import { emailSettings } from "@/lib/server/email-settings";
 
 const siteOrigin = z.url();
 const id = z.string().check(z.regex(/^\d{1,30}$/));
@@ -86,7 +88,10 @@ export function validateRuntimeEnvironment(env = process.env) {
     )
       issues.add("SITE_URL");
   }
-  if (env.NODE_ENV === "production") {
+  const deployed =
+    env.NODE_ENV === "production" &&
+    (env.VERCEL === "1" || env.SITE_URL?.startsWith("https://"));
+  if (deployed) {
     for (const key of [
       "SITE_URL",
       "DATABASE_URL",
@@ -95,6 +100,7 @@ export function validateRuntimeEnvironment(env = process.env) {
     ])
       if (!env[key]?.trim()) issues.add(key);
     if (!env.SITE_URL?.startsWith("https://")) issues.add("SITE_URL");
+<<<<<<< HEAD
     if (!onMariaDb) {
       for (const key of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"])
         if (!env[key]?.trim()) issues.add(key);
@@ -110,13 +116,18 @@ export function validateRuntimeEnvironment(env = process.env) {
       );
     if (env.META_TEST_EVENT_CODE && !metaTestEventCode(env))
 =======
+=======
+    if ((env.RATE_LIMIT_SALT?.length ?? 0) < 32) issues.add("RATE_LIMIT_SALT");
+    if ((env.CRON_SECRET?.length ?? 0) < 32) issues.add("CRON_SECRET");
+    if (!emailSettings()) issues.add("EMAIL_PROVIDER settings");
+>>>>>>> parent of c372b7e (before production commit)
     if (
       env.ADMIN_ENABLED === "true" &&
       !/^[\w-]{22}\.[\w-]{43}$/.test(env.ADMIN_PASSWORD_HASH || "")
     )
       issues.add("ADMIN_PASSWORD_HASH");
-    if (env.ADMIN_PASSWORD)
-      issues.add("ADMIN_PASSWORD (use ADMIN_PASSWORD_HASH)");
+    if (env.ADMIN_ENABLED === "true" && env.ADMIN_PASSWORD)
+      issues.add("ADMIN_PASSWORD (local only)");
     if (env.VERCEL_ENV === "production" && env.META_TEST_EVENT_CODE)
 <<<<<<< HEAD
 >>>>>>> parent of 71cba3a (commit)
