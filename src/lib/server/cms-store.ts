@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 
 import { connection } from "next/server";
 import { cache } from "react";
-import sharp from "sharp";
 
 import {
   applyContent,
@@ -217,6 +216,9 @@ export class MediaInputError extends Error {}
 export async function uploadMedia(file: File, alt: string) {
   if (!file.size || file.size > 3_000_000)
     throw new MediaInputError("Choose an image under 3 MB.");
+  const { default: sharp } = await import("sharp").catch(() => {
+    throw new MediaInputError("Image processing is temporarily unavailable.");
+  });
   let image: Buffer;
   let width: number;
   let height: number;

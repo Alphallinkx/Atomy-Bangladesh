@@ -28,8 +28,17 @@ try {
     filter: (path) =>
       !basename(path).startsWith(".env") &&
       basename(path) !== ".DS_Store" &&
+      !/^sharp-(?:libvips-)?(?:darwin|linux|win32)/.test(basename(path)) &&
       path !== join(standalone, ".next", "cache"),
   });
+  // Next's tracer can omit the WASM payload used by the upload processor.
+  for (const name of ["@img/sharp-wasm32", "@emnapi/runtime", "tslib"]) {
+    await cp(
+      join(dirname(build), "node_modules", name),
+      join(app, "release", "node_modules", name),
+      { recursive: true },
+    );
+  }
   await bundle({
     absWorkingDir: dirname(build),
     entryPoints: ["scripts/run-stellar-delivery.ts"],

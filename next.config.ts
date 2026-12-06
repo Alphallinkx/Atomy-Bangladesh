@@ -18,6 +18,7 @@ const config: NextConfig = {
   agentRules: false,
   turbopack: { root: process.cwd() },
   images: {
+    unoptimized: process.env.ATOMY_STELLAR_BUILD === "1",
     formats: ["image/avif", "image/webp"],
     localPatterns: [
       { pathname: "/_next/static/media/**", search: "" },
