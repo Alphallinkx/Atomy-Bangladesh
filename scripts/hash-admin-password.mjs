@@ -20,16 +20,9 @@ try {
     memory: 19456,
     passes: 2,
   });
-  const hash = `${salt.toString("base64url")}.${verifier.toString("base64url")}`;
-  const sql = `INSERT INTO admin_accounts (username, password_hash) VALUES ('admin', '${hash}')`;
-  const format = process.argv[2];
-  const output =
-    format === "--mariadb-sql"
-      ? `${sql} ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash);`
-      : format === "--postgres-sql"
-        ? `${sql} ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash;`
-        : hash;
-  process.stdout.write(`${output}\n`);
+  process.stdout.write(
+    `${salt.toString("base64url")}.${verifier.toString("base64url")}\n`,
+  );
 } finally {
   password.fill(0);
 }

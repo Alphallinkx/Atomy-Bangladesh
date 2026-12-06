@@ -3,10 +3,12 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 
-import { neonConfig } from "@neondatabase/serverless";
-
 import { submissionSchema } from "@/features/registration/registration-schema";
 import { authorizeAdmin } from "@/lib/server/admin-auth";
+import {
+  metaTestEventCode,
+  validateRuntimeEnvironment,
+} from "@/lib/server/env";
 import { requestIp, scopedLimit } from "@/lib/server/services";
 
 import { fakeInput } from "./test-data";
@@ -24,16 +26,14 @@ test("registration accepts valid input and rejects invalid or oversized fields",
   }
 });
 
-test("standalone registration has one shared limit for untrusted IP headers", async () => {
+test("standalone registration ignores untrusted IP headers", (t) => {
+  t.mock.property(process, "env", { NODE_ENV: "test" });
   for (let i = 0; i < 20; i++) {
     const headers = new Headers({ "x-forwarded-for": `192.0.2.${i + 1}` });
-    const ip = requestIp(headers);
-    assert.equal(ip, "");
-    assert.equal(await scopedLimit("registration", ip), i < 5);
+    assert.equal(requestIp(headers), "");
   }
 });
 
-<<<<<<< HEAD
 test("production rejects missing configuration and localhost", () => {
   assert.throws(
     () =>
@@ -60,9 +60,13 @@ test("production accepts a complete Namecheap deployment configuration", () => {
   validateRuntimeEnvironment({
     NODE_ENV: "production",
     SITE_URL: "https://campaign.example.test",
-    DATABASE_URL: "mysql://fixture:fixture@localhost/atomy",
+    DATABASE_URL: "postgresql://database.example.test/atomy",
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: "fixture",
     TURNSTILE_SECRET_KEY: "fixture",
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "fixture",
+    RATE_LIMIT_SALT: "a".repeat(32),
+    CRON_SECRET: "b".repeat(32),
     EMAIL_PROVIDER: "namecheap",
     SMTP_USER: "support@example.test",
     SMTP_PASS: "fixture",
@@ -74,8 +78,6 @@ test("registration fails closed when Redis is missing", async (t) => {
   await assert.rejects(scopedLimit("registration", ""), /not configured/);
 });
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 test("Meta test event codes are accepted only on Vercel preview deployments", () => {
   const env = {
     NODE_ENV: "production" as const,
@@ -93,14 +95,7 @@ test("Meta test event codes are accepted only on Vercel preview deployments", ()
   );
 });
 
-test("admin verifies the database hash and enforces the login cooldown", async (t) => {
-=======
-=======
->>>>>>> parent of 71cba3a (commit)
-=======
->>>>>>> parent of c372b7e (before production commit)
 test("admin verifies Argon2id Basic credentials without a plaintext setting", async (t) => {
->>>>>>> parent of 71cba3a (commit)
   const password = randomBytes(24).toString("base64url");
   const derived = spawnSync(
     process.execPath,
@@ -114,25 +109,12 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
   t.mock.property(process, "env", {
     ...process.env,
     ADMIN_ENABLED: "true",
-<<<<<<< HEAD
-    DATABASE_URL: "postgresql://fixture:fixture@database.example.test/atomy",
+    ADMIN_PASSWORD_HASH: derived.stdout.trim(),
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "fixture",
     RATE_LIMIT_SALT: "fixture",
-<<<<<<< HEAD
-  });
-<<<<<<< HEAD
-  const originalFetch = neonConfig.fetchFunction;
-  let accountExists = true;
-  neonConfig.fetchFunction = async (_url: string, options?: RequestInit) => {
-    assert.deepEqual(JSON.parse(String(options?.body)).params, ["admin"]);
-    return Response.json({
-      fields: [{ name: "password_hash", dataTypeID: 25 }],
-      rows: accountExists ? [[derived.stdout.trim()]] : [],
-    });
-  };
-  t.after(() => {
-    neonConfig.fetchFunction = originalFetch;
+    TRUSTED_PROXY_HEADER: "x-real-ip",
+    VERCEL: undefined,
   });
   let failures = 0;
   t.mock.method(
@@ -152,32 +134,17 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
         }),
       );
     },
-=======
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json([{ result: [119, 120] }]),
->>>>>>> parent of 71cba3a (commit)
-=======
-  });
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json([{ result: [119, 120] }]),
->>>>>>> parent of 71cba3a (commit)
   );
-=======
-    ADMIN_PASSWORD: undefined,
-    ADMIN_PASSWORD_HASH: derived.stdout.trim(),
-  });
->>>>>>> parent of c372b7e (before production commit)
-  const request = (user: string, secret: string) =>
-    new Request("http://localhost/admin", {
+  const request = (user: string, secret: string, ip = "192.0.2.1") =>
+    new Request("http://localhost/atomyadmin", {
       headers: {
         Authorization: `Basic ${Buffer.from(`${user}:${secret}`).toString("base64")}`,
+        "x-real-ip": ip,
       },
     });
   assert.equal(await authorizeAdmin(request("admin", password)), 200);
   assert.equal(await authorizeAdmin(request("unexpected", password)), 401);
   assert.equal(await authorizeAdmin(request("admin", "incorrect")), 401);
-<<<<<<< HEAD
-<<<<<<< HEAD
   for (let i = 3; i <= 10; i++) {
     assert.equal(
       await authorizeAdmin(request("admin", "incorrect", `192.0.2.${i}`)),
@@ -187,12 +154,5 @@ test("admin verifies Argon2id Basic credentials without a plaintext setting", as
   assert.equal(await authorizeAdmin(request("admin", password)), 429);
   assert.equal(failures, 10);
   failures = 0;
-  accountExists = false;
-  assert.equal(await authorizeAdmin(request("admin", password)), 503);
-  accountExists = true;
   assert.equal(await authorizeAdmin(request("admin", password)), 200);
-=======
->>>>>>> parent of 71cba3a (commit)
-=======
->>>>>>> parent of 71cba3a (commit)
 });

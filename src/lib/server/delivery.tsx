@@ -5,16 +5,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { localeUrl } from "@/config/site";
 import { applyContent } from "@/content/cms-model";
 import type { Lead } from "@/features/registration/lead";
-<<<<<<< HEAD
-<<<<<<< HEAD
-import { loadCmsText } from "@/lib/server/cms-text";
+import { loadCms } from "@/lib/server/cms-store";
 import { metaTestEventCode } from "@/lib/server/env";
-=======
-import { loadCms } from "@/lib/server/cms-store";
->>>>>>> parent of 71cba3a (commit)
-=======
-import { loadCms } from "@/lib/server/cms-store";
->>>>>>> parent of 71cba3a (commit)
 import { claimDeliveries, completeDelivery } from "@/lib/server/lead-store";
 import {
   type DeliveryOutcome,
@@ -40,6 +32,7 @@ async function reportMeta(lead: Lead) {
     throw new Error("Invalid Meta configuration");
   const fbclid = lead.metadata.campaign.fbclid;
   const eventTime = Math.floor(Date.parse(lead.registeredAt) / 1000);
+  const testEventCode = metaTestEventCode();
   const response = await fetch(
     `https://graph.facebook.com/${version}/${metaPixel()}/events`,
     {
@@ -67,9 +60,7 @@ async function reportMeta(lead: Lead) {
             },
           },
         ],
-        ...(process.env.META_TEST_EVENT_CODE
-          ? { test_event_code: process.env.META_TEST_EVENT_CODE }
-          : {}),
+        ...(testEventCode ? { test_event_code: testEventCode } : {}),
       }),
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
@@ -92,7 +83,9 @@ export async function processDeliveries(leadId: string | null, limit = 15) {
         if (job.channel === "meta") await reportMeta(job.lead);
         else if (job.channel === "confirmation") {
           const locale = job.lead.values.language;
-          const overrides = await loadCmsText(locale).catch(() => ({}));
+          const overrides = await loadCms(locale)
+            .then((cms) => cms.text)
+            .catch(() => ({}));
           outcome = await sendRegistrationEmail(
             job.lead,
             job.channel,

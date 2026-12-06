@@ -7,19 +7,7 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 import { site } from "@/config/site";
-import { usesMariaDb } from "@/lib/server/database";
 import { emailSettings } from "@/lib/server/email-settings";
-import {
-  mariaLoginLocked,
-  mariaRateAllowed,
-  mariaRecordFailure,
-} from "@/lib/server/maria-rate-limit";
-
-export function developmentPreview() {
-  return (
-    process.env.NODE_ENV === "development" && process.env.DEV_PREVIEW === "1"
-  );
-}
 
 export function servicesReady() {
   return Boolean(
@@ -27,10 +15,9 @@ export function servicesReady() {
     emailSettings() &&
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY &&
     process.env.TURNSTILE_SECRET_KEY &&
-    (usesMariaDb() ||
-      (process.env.UPSTASH_REDIS_REST_URL &&
-        process.env.UPSTASH_REDIS_REST_TOKEN &&
-        process.env.RATE_LIMIT_SALT)),
+    process.env.UPSTASH_REDIS_REST_URL &&
+    process.env.UPSTASH_REDIS_REST_TOKEN &&
+    process.env.RATE_LIMIT_SALT,
   );
 }
 
@@ -48,9 +35,8 @@ export function requestIp(headers: Headers) {
 const policies = { registration: 5, admin: 120, media: 240, cron: 20 } as const;
 type Scope = keyof typeof policies;
 const clients = new Map<Scope, Ratelimit>();
-const local = new Map<Scope, { count: number; expires: number }>();
 
-export async function scopedLimit(scope: Scope, ip: string) {
+function rateLimitSettings() {
   const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, RATE_LIMIT_SALT } =
     process.env;
   if (
@@ -58,18 +44,8 @@ export async function scopedLimit(scope: Scope, ip: string) {
     !UPSTASH_REDIS_REST_TOKEN ||
     !RATE_LIMIT_SALT
   ) {
-    if (process.env.VERCEL === "1" || site.url.protocol === "https:")
-      throw new Error("Rate limit service is not configured");
-    const now = Date.now();
-    const record = local.get(scope);
-    if (!record || record.expires <= now) {
-      local.set(scope, { count: 1, expires: now + 600000 });
-      return true;
-    }
-    return ++record.count <= policies[scope];
+    throw new Error("Rate limit service is not configured");
   }
-<<<<<<< HEAD
-<<<<<<< HEAD
   return {
     url: UPSTASH_REDIS_REST_URL,
     token: UPSTASH_REDIS_REST_TOKEN,
@@ -78,26 +54,18 @@ export async function scopedLimit(scope: Scope, ip: string) {
 }
 
 export async function scopedLimit(scope: Scope, ip: string) {
-  if (usesMariaDb()) return mariaRateAllowed(scope, ip, policies[scope]);
   const { url, token, salt } = rateLimitSettings();
-=======
->>>>>>> parent of 71cba3a (commit)
-=======
->>>>>>> parent of 71cba3a (commit)
   let limiter = clients.get(scope);
   if (!limiter) {
     limiter = new Ratelimit({
-      redis: new Redis({
-        url: UPSTASH_REDIS_REST_URL,
-        token: UPSTASH_REDIS_REST_TOKEN,
-      }),
+      redis: new Redis({ url, token }),
       limiter: Ratelimit.slidingWindow(policies[scope], "10 m"),
       prefix: `atomy:${scope}`,
       timeout: 2500,
     });
     clients.set(scope, limiter);
   }
-  const id = createHmac("sha256", RATE_LIMIT_SALT)
+  const id = createHmac("sha256", salt)
     .update(ip || "unavailable")
     .digest("hex");
   const result = await limiter.limit(id);
@@ -106,8 +74,6 @@ export async function scopedLimit(scope: Scope, ip: string) {
   return result.success;
 }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 const adminFailureKey = "atomy:admin:login-failures";
 const adminFailureLimit = 10;
 const adminCooldownSeconds = 600;
@@ -123,13 +89,11 @@ function adminLoginStore() {
 }
 
 export async function adminLoginLocked() {
-  if (usesMariaDb()) return mariaLoginLocked();
   const failures = await adminLoginStore().get<number>(adminFailureKey);
   return (failures ?? 0) >= adminFailureLimit;
 }
 
 export async function recordAdminLoginFailure() {
-  if (usesMariaDb()) return mariaRecordFailure();
   const failures = await adminLoginStore().eval<number[], number>(
     `local failures = redis.call("INCR", KEYS[1])
      if failures == 1 or failures == tonumber(ARGV[1]) then
@@ -142,10 +106,6 @@ export async function recordAdminLoginFailure() {
   return failures >= adminFailureLimit;
 }
 
-=======
->>>>>>> parent of 71cba3a (commit)
-=======
->>>>>>> parent of 71cba3a (commit)
 export const rateAllowed = (ip: string) => scopedLimit("registration", ip);
 
 export async function verifyChallenge(token: string, ip: string) {

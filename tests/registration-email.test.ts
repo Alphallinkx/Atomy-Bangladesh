@@ -8,7 +8,7 @@ import { adminRecipients, emailSettings } from "@/lib/server/email-settings";
 import { sendRegistrationEmail } from "@/lib/server/registration-email";
 
 test("defaults intake email to the campaign inbox and supports explicit overrides", () => {
-  assert.deepEqual(adminRecipients(""), ["ahmadmanan404@gmail.com"]);
+  assert.deepEqual(adminRecipients(""), ["support@atomydiamonds.com"]);
   assert.deepEqual(
     adminRecipients(" ops@example.com, inbox@example.com,ops@example.com "),
     ["ops@example.com", "inbox@example.com"],
@@ -65,7 +65,7 @@ test("sends both registration emails through Resend and reports transient failur
   assert.ok(admin);
   assert.match(admin.url, /\/emails$/);
   assert.equal(admin.key, `atomy/admin/${previewLead.id}`);
-  assert.deepEqual(admin.body.to, ["ahmadmanan404@gmail.com"]);
+  assert.deepEqual(admin.body.to, ["support@atomydiamonds.com"]);
   assert.equal(admin.body.reply_to, previewLead.values.email);
   assert.match(String(admin.body.html), /New pre-launch registration/);
   assert.match(String(admin.body.text), /WhatsApp: \+8801700000000/);
@@ -86,10 +86,10 @@ test("sends both registration emails through Resend and reports transient failur
   assert.equal(requests[2]?.key, admin.key);
 });
 
-test("uses Namecheap TLS and sends intake data to the configured inbox", async (t) => {
+test("uses the configured cPanel SMTP host and sends intake data to the support inbox", async (t) => {
   const env = {
     EMAIL_PROVIDER: "namecheap",
-    SMTP_HOST: "",
+    SMTP_HOST: "server.example.test",
     SMTP_PORT: "",
     SMTP_USER: "updates@example.com",
     SMTP_PASS: "fixture-password",
@@ -118,7 +118,7 @@ test("uses Namecheap TLS and sends intake data to the configured inbox", async (
     nodemailer,
     "createTransport",
     (options: Record<string, unknown>) => {
-      assert.equal(options.host, "mail.privateemail.com");
+      assert.equal(options.host, env.SMTP_HOST);
       assert.equal(options.port, 587);
       assert.equal(options.secure, false);
       assert.equal(options.requireTLS, true);
@@ -126,7 +126,7 @@ test("uses Namecheap TLS and sends intake data to the configured inbox", async (
         close: () => closed++,
         sendMail: async (message: Record<string, unknown>) => {
           assert.equal(message.from, `Atomy Bangladesh <${env.SMTP_USER}>`);
-          assert.deepEqual(message.to, ["ahmadmanan404@gmail.com"]);
+          assert.deepEqual(message.to, ["support@atomydiamonds.com"]);
           assert.equal(message.replyTo, previewLead.values.email);
           assert.match(String(message.html), /New pre-launch registration/);
           if (++attempt === 2) throw { responseCode: 451 };

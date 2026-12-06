@@ -118,6 +118,6 @@ export type RawValues = z.input<typeof registrationSchema>;
 export type RegistrationValues = z.output<typeof registrationSchema>;
 export type Tracking = z.output<typeof submissionSchema>["metadata"];
 export type SubmitResult =
-  | { status: "success"; eventId: string; isNew: boolean }
+  | { status: "success" }
   | { status: "invalid"; fields: FieldName[] }
-  | { status: "duplicate" | "limited" | "verification" | "error" };
+  | { status: "limited" | "verification" | "error" };

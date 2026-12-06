@@ -17,16 +17,11 @@ import {
 import { metaEnabled, processDeliveries } from "@/lib/server/delivery";
 import { type Channel, saveLead } from "@/lib/server/lead-store";
 import {
-  developmentPreview,
   rateAllowed,
   requestIp,
   servicesReady,
   verifyChallenge,
 } from "@/lib/server/services";
-
-const local = globalThis as typeof globalThis & {
-  __atomyPreviewLeads?: Map<string, string>;
-};
 
 function detectDevice(userAgent: string): Lead["device"] {
   if (!userAgent) return "Unknown";
@@ -53,25 +48,13 @@ export async function submitRegistration(
   const { values, metadata, challenge, website, eventId } = parsed.data;
   if (website.trim()) return { status: "verification" };
 
-  const preview = developmentPreview();
-  const localDatabase = preview && process.env.ATOMY_LOCAL_POSTGRES === "1";
-  if (preview && !localDatabase) {
-    const records = (local.__atomyPreviewLeads ??= new Map());
-    const previous = records.get(values.mobile);
-    if (previous && previous !== eventId) return { status: "duplicate" };
-    records.set(values.mobile, eventId);
-    return { status: "success", eventId, isNew: false };
-  }
-
-  if (!preview && !servicesReady()) return { status: "error" };
+  if (!servicesReady()) return { status: "error" };
   try {
     const incoming = await headers();
-    if (!preview) {
-      const ip = requestIp(incoming);
-      if (!(await rateAllowed(ip))) return { status: "limited" };
-      if (!(await verifyChallenge(challenge, ip)))
-        return { status: "verification" };
-    }
+    const ip = requestIp(incoming);
+    if (!(await rateAllowed(ip))) return { status: "limited" };
+    if (!(await verifyChallenge(challenge, ip)))
+      return { status: "verification" };
 
     let landingUrl = localeUrl(metadata.locale);
     if (
@@ -95,27 +78,20 @@ export async function submitRegistration(
       device: detectDevice(incoming.get("user-agent") ?? ""),
       registeredAt: new Date().toISOString(),
     };
-    if (localDatabase) {
-      const result = await saveLead(lead, []);
-      return result === "duplicate"
-        ? { status: "duplicate" }
-        : { status: "success", eventId, isNew: false };
-    }
     const channels: Channel[] = ["admin"];
     if (values.email) channels.push("confirmation");
     if (values.analytics && metaEnabled()) channels.push("meta");
 
     const result = await saveLead(lead, channels);
-    if (result === "duplicate") return { status: "duplicate" };
-
     after(async () => {
+      if (result === "duplicate") return;
       try {
         await processDeliveries(eventId, 3);
       } catch {
         console.error("Atomy delivery worker could not claim or update jobs");
       }
     });
-    return { status: "success", eventId, isNew: result === "inserted" };
+    return { status: "success" };
   } catch {
     console.error("Atomy registration service failed");
     return { status: "error" };

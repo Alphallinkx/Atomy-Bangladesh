@@ -30,11 +30,9 @@ END $$;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC, atomy_web;
 REVOKE ALL ON TABLE public.leads, public.lead_deliveries, public.media_assets,
-  public.content_translations, public.content_images, public.seo_pages, public.admin_accounts
-  FROM PUBLIC, atomy_web;
+  public.content_translations, public.content_images, public.seo_pages FROM PUBLIC, atomy_web;
 
 GRANT USAGE ON SCHEMA public TO atomy_web;
-GRANT SELECT ON public.admin_accounts TO atomy_web;
 GRANT SELECT, INSERT ON public.leads TO atomy_web;
 GRANT SELECT, INSERT, UPDATE ON public.lead_deliveries TO atomy_web;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.media_assets, public.content_translations,

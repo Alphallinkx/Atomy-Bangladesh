@@ -26,11 +26,6 @@ import {
   completeDelivery,
   saveLead,
 } from "@/lib/server/lead-store";
-import {
-  adminLoginLocked,
-  recordAdminLoginFailure,
-  scopedLimit,
-} from "@/lib/server/services";
 
 test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async (t) => {
   const uri = process.env.ATOMY_TEST_MARIADB_URL;
@@ -100,32 +95,30 @@ test("fresh MariaDB deployment supports leads, delivery, CMS, and media", async 
   const password = randomUUID();
   const verifier = spawnSync(
     process.execPath,
-    ["scripts/hash-admin-password.mjs", "--mariadb-sql"],
+    ["scripts/hash-admin-password.mjs"],
     {
       input: password,
       encoding: "utf8",
     },
   );
   assert.equal(verifier.status, 0);
-  const seed = await createConnection(uri);
-  try {
-    await seed.query(verifier.stdout);
-  } finally {
-    await seed.end();
-  }
-  process.env.ADMIN_ENABLED = "true";
-  const allowed = await Promise.all(
-    Array.from({ length: 7 }, () => scopedLimit("registration", "192.0.2.1")),
+  Object.assign(process.env, {
+    ADMIN_ENABLED: "true",
+    ADMIN_PASSWORD_HASH: verifier.stdout.trim(),
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "fixture",
+    RATE_LIMIT_SALT: "fixture",
+  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, options: RequestInit) =>
+      Response.json(
+        (JSON.parse(String(options.body)) as string[][]).map(([operation]) => ({
+          result: operation === "get" ? null : [119, 120],
+        })),
+      ),
   );
-  assert.equal(allowed.filter(Boolean).length, 5);
-  assert.ok(await scopedLimit("registration", "192.0.2.2"));
-  for (let attempt = 1; attempt <= 10; attempt++) {
-    assert.equal(await recordAdminLoginFailure(), attempt === 10);
-  }
-  assert.ok(await adminLoginLocked());
-  await sql`UPDATE rate_limit_counters SET expires_at = UTC_TIMESTAMP(3)`;
-  assert.equal(await adminLoginLocked(), false);
-  assert.ok(await scopedLimit("registration", "192.0.2.1"));
   const admin = (query: string) =>
     getAdmin(
       new Request(`http://localhost/atomyadmin?${query}`, {

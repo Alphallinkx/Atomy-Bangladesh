@@ -66,17 +66,3 @@ CREATE TABLE IF NOT EXISTS seo_pages (
   CONSTRAINT seo_page_check CHECK (page IN ('home', 'privacy')),
   CONSTRAINT seo_media_fk FOREIGN KEY (image_id) REFERENCES media_assets(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS admin_accounts (
-  username VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
-  password_hash CHAR(66) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  CONSTRAINT admin_password_hash_check CHECK (
-    password_hash REGEXP '^[A-Za-z0-9_-]{22}[.][A-Za-z0-9_-]{43}$'
-  )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS rate_limit_counters (
-  counter_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
-  hits INT UNSIGNED NOT NULL,
-  expires_at DATETIME(3) NOT NULL,
-  INDEX rate_limit_expiry_idx (expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

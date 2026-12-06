@@ -1,6 +1,6 @@
 import "server-only";
 
-import { site } from "@/config/site";
+import { adminPath, site } from "@/config/site";
 import {
   contentFields,
   contentGroups,
@@ -32,14 +32,15 @@ import {
   listMedia,
   loadCms,
   MediaInputError,
+  mediaResponse,
   saveImages,
   saveSeo,
   saveText,
   updateMedia,
   uploadMedia,
 } from "@/lib/server/cms-store";
+import { db, mariaDate, storedJson, usesMariaDb } from "@/lib/server/database";
 import { emailGroups } from "@/lib/server/email-content";
-import { db } from "@/lib/server/lead-store";
 
 const responseHeaders = {
   "Cache-Control": "private, no-store",
@@ -79,7 +80,24 @@ async function getLeads(
   cursor?: Pick<Lead, "id" | "registeredAt">,
 ) {
   const sql = db();
-  const rows = await sql`
+  const cursorDate = cursor ? mariaDate(cursor.registeredAt) : null;
+  const rows = usesMariaDb()
+    ? await sql`
+      SELECT l.payload,
+        EXISTS (SELECT 1 FROM lead_deliveries j
+          WHERE j.lead_id = l.id AND j.channel = 'admin' AND j.delivered_at IS NOT NULL) AS emailed
+      FROM leads l
+      WHERE (${interest} = '' OR l.interest = ${interest})
+        AND (${city} = '' OR LOCATE(LOWER(${city}), LOWER(l.city)) > 0)
+        AND (${from || null} IS NULL
+          OR l.created_at >= CONVERT_TZ(CAST(${from || null} AS DATE), '+06:00', '+00:00'))
+        AND (${to || null} IS NULL
+          OR l.created_at < CONVERT_TZ(DATE_ADD(CAST(${to || null} AS DATE), INTERVAL 1 DAY), '+06:00', '+00:00'))
+        AND (${cursorDate} IS NULL OR (l.created_at, l.id) < (${cursorDate}, ${cursor?.id ?? null}))
+      ORDER BY l.created_at DESC, l.id DESC
+      LIMIT ${limit} OFFSET ${offset}
+    `
+    : await sql`
     SELECT l.payload,
       (SELECT delivered_at IS NOT NULL FROM lead_deliveries j WHERE j.lead_id = l.id AND j.channel = 'admin') AS emailed
     FROM leads l
@@ -93,7 +111,7 @@ async function getLeads(
     LIMIT ${limit} OFFSET ${offset}
   `;
   return rows.map((row) => ({
-    lead: row.payload as Lead,
+    lead: storedJson<Lead>(row.payload),
     emailed: Boolean(row.emailed),
   }));
 }
@@ -131,6 +149,8 @@ export async function GET(request: Request) {
   const unauthorized = await authenticate(request);
   if (unauthorized) return unauthorized;
   const query = new URL(request.url).searchParams;
+  const asset = query.get("asset");
+  if (asset !== null) return mediaResponse(asset, true);
   const requestedTab = query.get("tab") || "";
   const tab: AdminTab = Object.hasOwn(tabs, requestedTab)
     ? (requestedTab as AdminTab)
@@ -187,7 +207,7 @@ export async function GET(request: Request) {
           tab,
           tabs[tab],
           "Database unavailable",
-          "<section class='card'>Check DATABASE_URL and apply database/schema.sql before opening this section.</section>",
+          "<section class='card'>Check DATABASE_URL and import the schema for your database before opening this section.</section>",
         ),
         503,
       );
@@ -218,8 +238,7 @@ export async function GET(request: Request) {
           404,
         );
       const sql = db();
-      const [record] =
-        await sql`SELECT payload FROM leads WHERE id = ${view}::uuid`;
+      const [record] = await sql`SELECT payload FROM leads WHERE id = ${view}`;
       if (!record)
         return html(
           panel(
@@ -230,9 +249,9 @@ export async function GET(request: Request) {
           ),
           404,
         );
-      const lead = record.payload as Lead;
+      const lead = storedJson<Lead>(record.payload);
       const jobs =
-        await sql`SELECT channel, attempts, delivered_at, error_code, provider_message_id FROM lead_deliveries WHERE lead_id = ${view}::uuid ORDER BY channel`;
+        await sql`SELECT channel, attempts, delivered_at, error_code, provider_message_id FROM lead_deliveries WHERE lead_id = ${view} ORDER BY channel`;
       const details = emailGroups(lead)
         .map(
           ({ title, rows }) =>
@@ -250,7 +269,7 @@ export async function GET(request: Request) {
           "leads",
           lead.values.name,
           "Registration details",
-          `<p><a class="btn secondary" href="/admin?tab=leads">Back to leads</a></p>${details}<section class="card"><h2>Delivery</h2><dl>${delivery || "<dd>No delivery jobs</dd>"}</dl></section>`,
+          `<p><a class="btn secondary" href="${adminPath}?tab=leads">Back to leads</a></p>${details}<section class="card"><h2>Delivery</h2><dl>${delivery || "<dd>No delivery jobs</dd>"}</dl></section>`,
         ),
       );
     }
@@ -331,7 +350,7 @@ export async function GET(request: Request) {
           clock.format(new Date(lead.registeredAt)),
           emailed ? "Sent" : "Pending",
         ];
-        return `<tr>${values.map((value) => `<td>${escape(value)}</td>`).join("")}<td><a class="btn secondary" href="/admin?tab=leads&view=${encodeURIComponent(lead.id)}">View</a></td></tr>`;
+        return `<tr>${values.map((value) => `<td>${escape(value)}</td>`).join("")}<td><a class="btn secondary" href="${adminPath}?tab=leads&view=${encodeURIComponent(lead.id)}">View</a></td></tr>`;
       })
       .join("");
     const options = Object.entries(interestLabels)
@@ -349,7 +368,7 @@ export async function GET(request: Request) {
     });
     const link = (parameters: Record<string, string>) =>
       escape(
-        `/admin?${new URLSearchParams({ ...Object.fromEntries(filter), ...parameters })}`,
+        `${adminPath}?${new URLSearchParams({ ...Object.fromEntries(filter), ...parameters })}`,
       );
     return html(
       panel(
@@ -357,7 +376,7 @@ export async function GET(request: Request) {
         "Registration leads",
         "Find registrations, view full details, and export them.",
         `
-      <section class="card"><form class="filters" action="/admin" method="get">${hidden("tab", "leads")}
+      <section class="card"><form class="filters" action="${adminPath}" method="get">${hidden("tab", "leads")}
       <label>Interest<select name="interest"><option value="">All interests</option>${options}</select></label>
       <label>City or district<input name="city" value="${escape(city)}"></label><label>From<input name="from" type="date" value="${from}"></label><label>Through<input name="to" type="date" value="${to}"></label>
       <button>Apply filters</button><a class="btn secondary" href="${link({ format: "csv" })}">Export CSV</a></form></section>
@@ -371,7 +390,7 @@ export async function GET(request: Request) {
         "leads",
         "Registration leads",
         "Database unavailable",
-        "<section class='card'>Check DATABASE_URL and apply database/schema.sql.</section>",
+        "<section class='card'>Check DATABASE_URL and import the schema for your database.</section>",
       ),
       503,
     );
@@ -504,7 +523,7 @@ function readSeo(form: FormData): SeoSettings {
 function go(params: URLSearchParams) {
   return new Response(null, {
     status: 303,
-    headers: { ...responseHeaders, Location: `/admin?${params}` },
+    headers: { ...responseHeaders, Location: `${adminPath}?${params}` },
   });
 }
 
@@ -587,7 +606,12 @@ export async function POST(request: Request) {
         headers: responseHeaders,
       });
     const code = (error as { code?: string }).code;
-    if (back.get("tab") === "media" && (code === "23001" || code === "23503")) {
+    if (
+      back.get("tab") === "media" &&
+      (code === "23001" ||
+        code === "23503" ||
+        code === "ER_ROW_IS_REFERENCED_2")
+    ) {
       back.set("status", "inUse");
       return go(back);
     }
@@ -601,7 +625,7 @@ export async function POST(request: Request) {
         member(tabs, back.get("tab"), "content"),
         "Unable to save",
         message,
-        `<p><a class="btn secondary" href="/admin?${escape(back.toString())}">Return to editor</a></p>`,
+        `<p><a class="btn secondary" href="${adminPath}?${escape(back.toString())}">Return to editor</a></p>`,
       ),
       error instanceof AdminInputError || error instanceof MediaInputError
         ? 400

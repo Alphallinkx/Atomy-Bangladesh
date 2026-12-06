@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 
+import { adminPath } from "@/config/site";
 import { routing } from "@/i18n/routing";
 
 const intl = createMiddleware(routing);
@@ -11,9 +12,19 @@ const probe =
 
 export default function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path.length > 2048 || probe.test(path))
+  if (
+    path.length > 2048 ||
+    probe.test(path) ||
+    path === "/admin" ||
+    path.startsWith("/admin/")
+  )
     return new NextResponse(null, { status: 404 });
-  if (/^\/(?:api|admin)(?:\/|$)/.test(path) || path.includes("."))
+  if (
+    path === adminPath ||
+    path.startsWith(`${adminPath}/`) ||
+    /^\/api(?:\/|$)/.test(path) ||
+    path.includes(".")
+  )
     return NextResponse.next();
   if (process.env.NODE_ENV === "development") return intl(request);
 
@@ -40,9 +51,6 @@ export default function proxy(request: NextRequest) {
   headers.set("content-security-policy", csp);
   const response = intl(new NextRequest(request, { headers }));
   response.headers.set("Cache-Control", "private, no-store");
-  if (/^[0-9]+-[0-9]+$/.test(process.env.ATOMY_RELEASE_ID ?? "")) {
-    response.headers.set("X-Atomy-Release", process.env.ATOMY_RELEASE_ID!);
-  }
   response.headers.set(
     process.env.CSP_MODE === "report-only"
       ? "Content-Security-Policy-Report-Only"
